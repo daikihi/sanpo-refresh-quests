@@ -1,0 +1,26 @@
+{
+  "name": "さんぽリフレッシュ記録 | Sanpo Refresh Quests",
+  "short_name": "さんぽ記録",
+  "description": "散歩の小さなリフレッシュをワンタップ＆スライドでゆるく記録するオフライン対応アプリ",
+  "start_url": "/sanpo-refresh-quests/",
+  "scope": "/sanpo-refresh-quests/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#faf7f2",
+  "theme_color": "#d9f3e6",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -11,3 +11,12 @@ if (rootElement) {
     </StrictMode>
   );
 }
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    const swUrl = `${import.meta.env.BASE_URL}sw.js`;
+    navigator.serviceWorker.register(swUrl).catch(() => {
+      // Service Worker registration failed (e.g., restricted context); app continues normally.
+    });
+  });
+}
