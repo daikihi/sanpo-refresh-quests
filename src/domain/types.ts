@@ -112,11 +112,19 @@ export const OPTIONAL_PACK_IDS: readonly OptionalPackId[] = [
 ] as const;
 
 export const HAPPINESS_LABELS: Record<HappinessLevel, string> = {
-  1: "ふんわり",
-  2: "ほっこり",
-  3: "うれしい",
-  4: "わくわく",
+  1: "もやもや",
+  2: "ふつう",
+  3: "すっきり",
+  4: "ほっこり",
   5: "とびきり",
+};
+
+export const MOOD_ICONS: Record<HappinessLevel, string> = {
+  1: "☁️",
+  2: "⛅",
+  3: "🌤️",
+  4: "☀️",
+  5: "✨",
 };
 
 export const CATEGORY_THEMES: Record<RefreshCategory, CategoryTheme> = {

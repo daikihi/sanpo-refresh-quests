@@ -1361,6 +1361,94 @@ dialog::backdrop {
   cursor: pointer;
 }
 
+/* Mood Journey Trajectory Strip */
+.mood-journey-strip {
+  margin-bottom: 14px;
+}
+
+.reflection-trajectory {
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+  border: 1px solid var(--border-soft);
+}
+
+.mood-journey-strip__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.mood-delta-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  color: var(--ink-primary);
+}
+
+.mood-delta-pill.is-up {
+  background: #e6f6ed;
+  border-color: #7cc5a1;
+  color: #1c4734;
+}
+
+.mood-step-track {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 2px 2px;
+}
+
+.mood-step-node {
+  flex: 1 0 46px;
+  max-width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.mood-step-bar-wrap {
+  position: relative;
+  width: 100%;
+  height: 92px;
+  background: linear-gradient(
+    180deg,
+    hsl(45 60% 94% / 0.5) 0%,
+    hsl(210 18% 92% / 0.45) 100%
+  );
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-soft);
+}
+
+.mood-step-dot {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid;
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  box-shadow: 0 3px 8px hsl(0 0% 0% / 0.1);
+}
+
+.mood-step-time {
+  font-size: 0.7rem;
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
 /* Accessibility: Reduced motion, More contrast, Forced colors */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -19,12 +19,25 @@ export interface CategoryBalanceItem {
   baseColor: string;
 }
 
+export interface MoodTrajectoryPoint {
+  eventId: string;
+  label: string;
+  icon: string;
+  category: RefreshCategory;
+  happinessLevel: HappinessLevel;
+  timestamp: string;
+}
+
 export interface DaySummary {
   date: string;
   totalEvents: number;
   totalHappiness: number;
   averageHappiness: number;
   maxHappiness: HappinessLevel | 0;
+  firstLevel: HappinessLevel | null;
+  lastLevel: HappinessLevel | null;
+  moodDelta: number;
+  moodTrajectory: MoodTrajectoryPoint[];
   specialCount: number;
   specialEvents: RefreshEvent[];
   specialTagCounts: Record<string, number>;
@@ -42,14 +55,34 @@ function roundToOneDecimal(value: number): number {
 function resolveHarmonyLabel(
   totalEvents: number,
   activeCategoriesCount: number,
-  averageHappiness: number
+  averageHappiness: number,
+  firstLevel: HappinessLevel | null,
+  lastLevel: HappinessLevel | null,
+  moodDelta: number
 ): string {
   if (totalEvents === 0) return "これからのさんぽ";
+  if (
+    firstLevel !== null &&
+    lastLevel !== null &&
+    firstLevel <= 2 &&
+    moodDelta >= 2
+  ) {
+    return "少しずつ晴れていった日";
+  }
+  if (
+    firstLevel !== null &&
+    lastLevel !== null &&
+    firstLevel <= 2 &&
+    moodDelta >= 1
+  ) {
+    return "少し軽くなったさんぽ";
+  }
   if (activeCategoriesCount >= 4) return "彩りゆたかな1日";
   if (averageHappiness >= 4.2) return "きらきら満ちた日";
+  if (averageHappiness <= 1.8) return "無理せずひと息つけた日";
   if (activeCategoriesCount >= 2) return "バランスのよい余白";
   if (averageHappiness >= 3) return "じっくり味わう日";
-  return "ふんわり穏やかな日";
+  return "ゆるやかに過ごした日";
 }
 
 export function summarizeDaySession(session: RefreshDaySession): DaySummary {
@@ -69,6 +102,7 @@ export function summarizeDaySession(session: RefreshDaySession): DaySummary {
   let pinnedCount = 0;
   const specialEvents: RefreshEvent[] = [];
   const specialTagCounts: Record<string, number> = {};
+  const moodTrajectory: MoodTrajectoryPoint[] = [];
 
   for (const event of events) {
     totalHappiness += event.happinessLevel;
@@ -78,6 +112,15 @@ export function summarizeDaySession(session: RefreshDaySession): DaySummary {
     if (event.location) {
       pinnedCount += 1;
     }
+
+    moodTrajectory.push({
+      eventId: event.id,
+      label: event.label,
+      icon: event.icon,
+      category: event.category,
+      happinessLevel: event.happinessLevel,
+      timestamp: event.timestamp,
+    });
 
     const bucket = countsByCategory.get(event.category);
     if (bucket) {
@@ -91,6 +134,12 @@ export function summarizeDaySession(session: RefreshDaySession): DaySummary {
       specialTagCounts[tagKey] = (specialTagCounts[tagKey] ?? 0) + 1;
     }
   }
+
+  const firstLevel = totalEvents > 0 ? events[0].happinessLevel : null;
+  const lastLevel =
+    totalEvents > 0 ? events[totalEvents - 1].happinessLevel : null;
+  const moodDelta =
+    firstLevel !== null && lastLevel !== null ? lastLevel - firstLevel : 0;
 
   const averageHappiness =
     totalEvents > 0 ? roundToOneDecimal(totalHappiness / totalEvents) : 0;
@@ -130,6 +179,10 @@ export function summarizeDaySession(session: RefreshDaySession): DaySummary {
     totalHappiness,
     averageHappiness,
     maxHappiness,
+    firstLevel,
+    lastLevel,
+    moodDelta,
+    moodTrajectory,
     specialCount: specialEvents.length,
     specialEvents,
     specialTagCounts,
@@ -140,7 +193,10 @@ export function summarizeDaySession(session: RefreshDaySession): DaySummary {
     harmonyLabel: resolveHarmonyLabel(
       totalEvents,
       nonEmptyCategories.length,
-      averageHappiness
+      averageHappiness,
+      firstLevel,
+      lastLevel,
+      moodDelta
     ),
   };
 }

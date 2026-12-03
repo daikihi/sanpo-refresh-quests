@@ -8,6 +8,7 @@ import type { DaySummary } from "../domain/summary";
 import {
   CATEGORY_THEMES,
   HAPPINESS_LABELS,
+  MOOD_ICONS,
   REFRESH_CATEGORIES,
   type HappinessLevel,
   type OptionalPackId,
@@ -143,13 +144,19 @@ export function ReflectionView({
 
         <div className="metrics-grid">
           <div className="metric-box">
-            <span className="metric-box__label">ハッピー合計</span>
+            <span className="metric-box__label">気分の変化</span>
             <strong className="metric-box__value">
-              ♥ {summary.totalHappiness}
+              {summary.firstLevel && summary.lastLevel
+                ? `${MOOD_ICONS[summary.firstLevel]}→${MOOD_ICONS[summary.lastLevel]}${
+                    summary.moodDelta !== 0
+                      ? ` (${summary.moodDelta > 0 ? `+${summary.moodDelta}` : summary.moodDelta})`
+                      : ""
+                  }`
+                : "-"}
             </strong>
           </div>
           <div className="metric-box">
-            <span className="metric-box__label">平均幸せ度</span>
+            <span className="metric-box__label">平均気分</span>
             <strong className="metric-box__value">
               {summary.averageHappiness > 0
                 ? `Lv.${summary.averageHappiness}`
@@ -165,6 +172,50 @@ export function ReflectionView({
             <strong className="metric-box__value">★ {summary.specialCount}</strong>
           </div>
         </div>
+
+        {/* Chronological mood curve */}
+        {summary.moodTrajectory.length >= 2 && (
+          <div className="reflection-trajectory">
+            <div className="mood-journey-strip__head">
+              <span className="eyebrow">時系列の気分ウェーブ</span>
+              {summary.firstLevel && summary.lastLevel && (
+                <span
+                  className={`mood-delta-pill ${summary.moodDelta > 0 ? "is-up" : ""}`}
+                >
+                  {HAPPINESS_LABELS[summary.firstLevel]} →{" "}
+                  {HAPPINESS_LABELS[summary.lastLevel]}
+                </span>
+              )}
+            </div>
+            <div className="mood-step-track">
+              {summary.moodTrajectory.map((pt) => {
+                const p = getPastelPalette(pt.category, pt.happinessLevel);
+                const t = new Date(pt.timestamp);
+                const hhmm = Number.isNaN(t.getTime())
+                  ? "--:--"
+                  : `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+                return (
+                  <div key={pt.eventId} className="mood-step-node">
+                    <div className="mood-step-bar-wrap">
+                      <span
+                        className="mood-step-dot"
+                        style={{
+                          bottom: `${(pt.happinessLevel - 1) * 22}%`,
+                          background: p.gradient,
+                          borderColor: p.accent,
+                        }}
+                        title={`${hhmm} ${pt.label} (Lv.${pt.happinessLevel} ${p.moodLabel})`}
+                      >
+                        {pt.icon}
+                      </span>
+                    </div>
+                    <span className="mood-step-time">{hhmm}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Category balance */}
         <div className="balance-section">
@@ -462,7 +513,7 @@ export function ReflectionView({
               </select>
             </label>
             <label className="field-group">
-              <span>初期幸せ度</span>
+              <span>初期の気分</span>
               <select
                 className="soft-select"
                 value={customHappiness}

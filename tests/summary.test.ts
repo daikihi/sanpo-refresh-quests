@@ -122,4 +122,62 @@ describe("summarizeDaySession", () => {
     expect(natureItem?.ratio).toBeCloseTo(0.4);
     expect(natureItem?.averageHappiness).toBe(3.5);
   });
+
+  it("tracks negative-to-refreshed mood progression chronologically", () => {
+    const recoverySession: RefreshDaySession = {
+      date: "2026-12-03",
+      title: null,
+      diary: null,
+      highlightEventId: null,
+      updatedAt: "2026-12-03T18:00:00.000Z",
+      events: [
+        {
+          id: "r-1",
+          templateId: "core-step-out",
+          label: "とりあえず外に出た",
+          icon: "🚪",
+          category: "calm",
+          happinessLevel: 1,
+          timestamp: "2026-12-03T16:00:00.000Z",
+          memo: "少し頭が重かった",
+          isSpecial: false,
+          specialTag: null,
+          location: null,
+        },
+        {
+          id: "r-2",
+          templateId: "core-deep-breath",
+          label: "きもちいい深呼吸",
+          icon: "🌬️",
+          category: "movement",
+          happinessLevel: 2,
+          timestamp: "2026-12-03T16:20:00.000Z",
+          memo: null,
+          isSpecial: false,
+          specialTag: null,
+          location: null,
+        },
+        {
+          id: "r-3",
+          templateId: "core-sky-look",
+          label: "空を見上げた",
+          icon: "☁️",
+          category: "nature",
+          happinessLevel: 4,
+          timestamp: "2026-12-03T16:45:00.000Z",
+          memo: "夕焼けで気持ちが軽くなった",
+          isSpecial: true,
+          specialTag: "今日のベスト",
+          location: null,
+        },
+      ],
+    };
+
+    const summary = summarizeDaySession(recoverySession);
+    expect(summary.firstLevel).toBe(1);
+    expect(summary.lastLevel).toBe(4);
+    expect(summary.moodDelta).toBe(3);
+    expect(summary.moodTrajectory).toHaveLength(3);
+    expect(summary.harmonyLabel).toBe("少しずつ晴れていった日");
+  });
 });

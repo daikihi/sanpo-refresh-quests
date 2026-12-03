@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildDayRibbonGradient, getPastelPalette } from "../domain/palette";
 import { summarizeDaySession } from "../domain/summary";
-import type { GeoPoint, OptionalPackId, PersistedState } from "../domain/types";
+import {
+  MOOD_ICONS,
+  type GeoPoint,
+  type OptionalPackId,
+  type PersistedState,
+} from "../domain/types";
 import {
   addCustomTemplate,
   addEventToSession,
@@ -141,9 +146,13 @@ export function App() {
             <span className="stat-chip">
               <strong>{summary.totalEvents}</strong> 件
             </span>
-            <span className="stat-chip">
-              ♥ <strong>{summary.totalHappiness}</strong>
-            </span>
+            {summary.firstLevel && summary.lastLevel && (
+              <span className="stat-chip">
+                {summary.totalEvents >= 2
+                  ? `${MOOD_ICONS[summary.firstLevel]}→${MOOD_ICONS[summary.lastLevel]}`
+                  : `${MOOD_ICONS[summary.lastLevel]} Lv.${summary.lastLevel}`}
+              </span>
+            )}
             {summary.specialCount > 0 && (
               <span className="stat-chip stat-chip--special">
                 ★ <strong>{summary.specialCount}</strong>

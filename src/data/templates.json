@@ -27,6 +27,14 @@
   ],
   "templates": [
     {
+      "id": "core-step-out",
+      "label": "とりあえず外に出た",
+      "icon": "🚪",
+      "category": "calm",
+      "packId": "core",
+      "defaultHappiness": 2
+    },
+    {
       "id": "core-deep-breath",
       "label": "きもちいい深呼吸",
       "icon": "🌬️",
@@ -64,7 +72,7 @@
       "icon": "🪑",
       "category": "calm",
       "packId": "core",
-      "defaultHappiness": 3
+      "defaultHappiness": 2
     },
     {
       "id": "core-warm-moment",
@@ -73,14 +81,6 @@
       "category": "connection",
       "packId": "core",
       "defaultHappiness": 4
-    },
-    {
-      "id": "core-light-steps",
-      "label": "足どりが軽い",
-      "icon": "👟",
-      "category": "movement",
-      "packId": "core",
-      "defaultHappiness": 3
     },
 
     {

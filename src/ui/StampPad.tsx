@@ -8,6 +8,7 @@ import { getPastelPalette, paletteToCssVars } from "../domain/palette";
 import {
   CATEGORY_THEMES,
   HAPPINESS_LABELS,
+  MOOD_ICONS,
   REFRESH_CATEGORIES,
   clampHappinessLevel,
   type HappinessLevel,
@@ -50,7 +51,7 @@ export function StampPad({ templates, onStamp, locationHint }: StampPadProps) {
   const [selectedCategory, setSelectedCategory] = useState<
     RefreshCategory | "all"
   >("all");
-  const [baseHappiness, setBaseHappiness] = useState<HappinessLevel>(3);
+  const [baseHappiness, setBaseHappiness] = useState<HappinessLevel>(2);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [recentBurstId, setRecentBurstId] = useState<string | null>(null);
   const [quickLabel, setQuickLabel] = useState("");
@@ -197,17 +198,18 @@ export function StampPad({ templates, onStamp, locationHint }: StampPadProps) {
       >
         <div className="happiness-bar__header">
           <div>
-            <span className="eyebrow">いまの幸せ度</span>
+            <span className="eyebrow">いまの気分</span>
             <strong className="happiness-bar__mood">
+              <span aria-hidden="true">{MOOD_ICONS[baseHappiness]}</span>{" "}
               Lv.{baseHappiness} {HAPPINESS_LABELS[baseHappiness]}
             </strong>
           </div>
           <span className="happiness-bar__hint">
-            タップで即スタンプ・押したまま左右スライドで 1〜5 調整
+            もやもや〜とびきりまでそのまま記録・左右スライドで調整
           </span>
         </div>
 
-        <div className="happiness-pills" role="group" aria-label="デフォルトの幸せ度を選択">
+        <div className="happiness-pills" role="group" aria-label="いまの気分を選択">
           {HAPPINESS_LEVELS.map((level) => {
             const p = getPastelPalette(
               selectedCategory === "all" ? "calm" : selectedCategory,
@@ -223,7 +225,9 @@ export function StampPad({ templates, onStamp, locationHint }: StampPadProps) {
                 onClick={() => setBaseHappiness(level)}
                 style={paletteToCssVars(p) as CSSProperties}
               >
-                <span className="happiness-pill__num">{level}</span>
+                <span className="happiness-pill__num">
+                  <span aria-hidden="true">{MOOD_ICONS[level]}</span> {level}
+                </span>
                 <span className="happiness-pill__label">
                   {HAPPINESS_LABELS[level]}
                 </span>

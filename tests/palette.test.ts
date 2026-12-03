@@ -21,7 +21,7 @@ describe("pastel palette mapper", () => {
 
     expect(level1.surface).not.toBe(level5.surface);
     expect(level1.gradient).not.toBe(level5.gradient);
-    expect(level1.moodLabel).toBe("ふんわり");
+    expect(level1.moodLabel).toBe("もやもや");
     expect(level5.moodLabel).toBe("とびきり");
     expect(level5.gradient).toContain("56%");
     expect(cafeLevel3.surface).not.toBe(level1.surface);

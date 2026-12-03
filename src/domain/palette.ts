@@ -21,42 +21,46 @@ interface LevelCurve {
 }
 
 const LEVEL_CURVES: Record<HappinessLevel, LevelCurve> = {
+  // Lv.1 もやもや: quiet misty/cloudy desaturated pastel
   1: {
-    surfaceSaturation: 36,
-    surfaceLightness: 96,
-    strongSaturation: 42,
-    strongLightness: 92,
-    accentSaturation: 44,
-    accentLightness: 62,
-    borderSaturation: 34,
-    borderLightness: 76,
-    gradientAngle: 135,
-    glowAlpha: 0.14,
-  },
-  2: {
-    surfaceSaturation: 48,
-    surfaceLightness: 94,
-    strongSaturation: 54,
-    strongLightness: 89,
-    accentSaturation: 52,
-    accentLightness: 56,
-    borderSaturation: 42,
-    borderLightness: 70,
-    gradientAngle: 130,
-    glowAlpha: 0.18,
-  },
-  3: {
-    surfaceSaturation: 60,
+    surfaceSaturation: 14,
     surfaceLightness: 92,
-    strongSaturation: 66,
+    strongSaturation: 18,
     strongLightness: 86,
-    accentSaturation: 60,
+    accentSaturation: 22,
+    accentLightness: 56,
+    borderSaturation: 18,
+    borderLightness: 72,
+    gradientAngle: 145,
+    glowAlpha: 0.12,
+  },
+  // Lv.2 ふつう: calm neutral soft pastel
+  2: {
+    surfaceSaturation: 34,
+    surfaceLightness: 95,
+    strongSaturation: 40,
+    strongLightness: 90,
+    accentSaturation: 42,
+    accentLightness: 56,
+    borderSaturation: 34,
+    borderLightness: 73,
+    gradientAngle: 135,
+    glowAlpha: 0.16,
+  },
+  // Lv.3 すっきり: fresh clear pastel
+  3: {
+    surfaceSaturation: 56,
+    surfaceLightness: 92,
+    strongSaturation: 64,
+    strongLightness: 86,
+    accentSaturation: 58,
     accentLightness: 50,
     borderSaturation: 48,
     borderLightness: 64,
     gradientAngle: 125,
-    glowAlpha: 0.23,
+    glowAlpha: 0.22,
   },
+  // Lv.4 ほっこり: warm luminous pastel
   4: {
     surfaceSaturation: 72,
     surfaceLightness: 90,
@@ -69,8 +73,9 @@ const LEVEL_CURVES: Record<HappinessLevel, LevelCurve> = {
     gradientAngle: 120,
     glowAlpha: 0.28,
   },
+  // Lv.5 とびきり: radiant 3-stop sunlit pastel
   5: {
-    surfaceSaturation: 82,
+    surfaceSaturation: 84,
     surfaceLightness: 88,
     strongSaturation: 88,
     strongLightness: 80,

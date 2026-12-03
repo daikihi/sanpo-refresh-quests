@@ -3,6 +3,7 @@ import { getPastelPalette, paletteToCssVars } from "../domain/palette";
 import {
   CATEGORY_THEMES,
   HAPPINESS_LABELS,
+  MOOD_ICONS,
   type GeoPoint,
   type HappinessLevel,
   type RefreshEvent,
@@ -29,7 +30,7 @@ export function MapTabView({
 
   const [draftPoint, setDraftPoint] = useState<GeoPoint | null>(null);
   const [placeLabel, setPlaceLabel] = useState("");
-  const [selectedLevel, setSelectedLevel] = useState<HappinessLevel>(4);
+  const [selectedLevel, setSelectedLevel] = useState<HappinessLevel>(2);
   const [locating, setLocating] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -200,7 +201,7 @@ export function MapTabView({
           </div>
 
           <div className="field-group">
-            <span>幸せ度（1〜5）</span>
+            <span>いまの気分（1〜5）</span>
             <div className="happiness-pills">
               {HAPPINESS_LEVELS.map((level) => {
                 const p = getPastelPalette("nature", level);
@@ -215,7 +216,9 @@ export function MapTabView({
                     style={paletteToCssVars(p) as CSSProperties}
                     onClick={() => setSelectedLevel(level)}
                   >
-                    <span className="happiness-pill__num">{level}</span>
+                    <span className="happiness-pill__num">
+                      <span aria-hidden="true">{MOOD_ICONS[level]}</span> {level}
+                    </span>
                     <span className="happiness-pill__label">
                       {HAPPINESS_LABELS[level]}
                     </span>

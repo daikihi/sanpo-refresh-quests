@@ -9,6 +9,7 @@ import { getPastelPalette, paletteToCssVars } from "../domain/palette";
 import {
   CATEGORY_THEMES,
   HAPPINESS_LABELS,
+  MOOD_ICONS,
   REFRESH_CATEGORIES,
   type HappinessLevel,
   type RefreshCategory,
@@ -179,6 +180,12 @@ export function TimelineView({
   };
 
   const draftPalette = getPastelPalette(draftCategory, draftHappiness);
+  const firstEvent = events[0] ?? null;
+  const lastEvent = events[events.length - 1] ?? null;
+  const moodDelta =
+    firstEvent && lastEvent
+      ? lastEvent.happinessLevel - firstEvent.happinessLevel
+      : 0;
 
   return (
     <section className="timeline-section" aria-label="1日の縦型タイムライン">
@@ -189,6 +196,47 @@ export function TimelineView({
         </div>
         <span className="count-pill">{events.length} 件のきろく</span>
       </div>
+
+      {events.length >= 2 && firstEvent && lastEvent && (
+        <div className="mood-journey-strip card-soft" aria-label="気分のうつりかわり">
+          <div className="mood-journey-strip__head">
+            <span className="eyebrow">気分のうつりかわり</span>
+            <span className={`mood-delta-pill ${moodDelta > 0 ? "is-up" : ""}`}>
+              {MOOD_ICONS[firstEvent.happinessLevel]}{" "}
+              {HAPPINESS_LABELS[firstEvent.happinessLevel]} →{" "}
+              {MOOD_ICONS[lastEvent.happinessLevel]}{" "}
+              {HAPPINESS_LABELS[lastEvent.happinessLevel]}
+              {moodDelta !== 0 &&
+                ` (${moodDelta > 0 ? `+${moodDelta}` : moodDelta})`}
+            </span>
+          </div>
+          <div className="mood-step-track">
+            {events.map((evt) => {
+              const p = getPastelPalette(evt.category, evt.happinessLevel);
+              return (
+                <div key={evt.id} className="mood-step-node">
+                  <div className="mood-step-bar-wrap">
+                    <span
+                      className="mood-step-dot"
+                      style={{
+                        bottom: `${(evt.happinessLevel - 1) * 22}%`,
+                        background: p.gradient,
+                        borderColor: p.accent,
+                      }}
+                      title={`${formatTime(evt.timestamp)} ${evt.label} (Lv.${evt.happinessLevel} ${p.moodLabel})`}
+                    >
+                      {MOOD_ICONS[evt.happinessLevel]}
+                    </span>
+                  </div>
+                  <span className="mood-step-time">
+                    {formatTime(evt.timestamp)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {events.length === 0 ? (
         <div className="empty-state card-soft">
@@ -241,12 +289,10 @@ export function TimelineView({
                       <div className="timeline-badges">
                         <span className="badge-category">{theme.shortName}</span>
                         <span className="badge-level">
-                          Lv.{event.happinessLevel} {palette.moodLabel}
                           <span aria-hidden="true">
-                            {" "}
-                            {"●".repeat(event.happinessLevel)}
-                            {"○".repeat(5 - event.happinessLevel)}
-                          </span>
+                            {MOOD_ICONS[event.happinessLevel]}
+                          </span>{" "}
+                          Lv.{event.happinessLevel} {palette.moodLabel}
                         </span>
                         {event.isSpecial && (
                           <span className="badge-special">
@@ -418,7 +464,7 @@ export function TimelineView({
             </div>
 
             <div className="field-group">
-              <span>幸せ度（1〜5）</span>
+              <span>いまの気分（1〜5）</span>
               <div className="happiness-pills">
                 {HAPPINESS_LEVELS.map((level) => {
                   const p = getPastelPalette(draftCategory, level);
@@ -433,7 +479,10 @@ export function TimelineView({
                       style={paletteToCssVars(p) as CSSProperties}
                       onClick={() => setDraftHappiness(level)}
                     >
-                      <span className="happiness-pill__num">{level}</span>
+                      <span className="happiness-pill__num">
+                        <span aria-hidden="true">{MOOD_ICONS[level]}</span>{" "}
+                        {level}
+                      </span>
                       <span className="happiness-pill__label">
                         {HAPPINESS_LABELS[level]}
                       </span>
