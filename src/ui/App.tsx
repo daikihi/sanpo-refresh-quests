@@ -1,19 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildDayRibbonGradient, getPastelPalette } from "../domain/palette";
 import { summarizeDaySession } from "../domain/summary";
-import type { GeoPoint, PersistedState } from "../domain/types";
+import type { GeoPoint, OptionalPackId, PersistedState } from "../domain/types";
 import {
+  addCustomTemplate,
   addEventToSession,
+  deleteCustomTemplate,
   deleteEventFromSession,
   getActiveTemplates,
   getOrCreateSession,
   getTodayDateKey,
   loadState,
   saveState,
+  togglePackEnabled,
   updateEventInSession,
   updateSessionReflection,
+  type AddCustomTemplateInput,
   type UpdateEventPatch,
 } from "../storage/localStore";
+import { MapTabView } from "./MapTabView";
+import { ReflectionView } from "./ReflectionView";
 import { StampPad, type StampPayload } from "./StampPad";
 import { TimelineView } from "./TimelineView";
 
@@ -93,12 +99,25 @@ export function App() {
     setState((prev) => deleteEventFromSession(prev, selectedDate, eventId));
   };
 
-  const handleSetHighlight = (eventId: string | null) => {
-    setState((prev) =>
-      updateSessionReflection(prev, selectedDate, {
-        highlightEventId: eventId,
-      })
-    );
+  const handleUpdateReflection = (patch: {
+    title?: string | null;
+    diary?: string | null;
+    highlightEventId?: string | null;
+  }) => {
+    setState((prev) => updateSessionReflection(prev, selectedDate, patch));
+  };
+
+  const handleTogglePack = (packId: OptionalPackId) => {
+    setState((prev) => togglePackEnabled(prev, packId));
+  };
+
+  const handleAddCustomTemplate = (input: AddCustomTemplateInput) => {
+    setState((prev) => addCustomTemplate(prev, input).state);
+    showToast(`🌸 「${input.label}」をマイスタンプに追加しました！`, "#e8f5ee");
+  };
+
+  const handleDeleteCustomTemplate = (templateId: string) => {
+    setState((prev) => deleteCustomTemplate(prev, templateId));
   };
 
   const isToday = selectedDate === getTodayDateKey();
@@ -114,7 +133,9 @@ export function App() {
         <div className="app-header__top">
           <div>
             <h1 className="app-title">さんぽリフレッシュ</h1>
-            <p className="app-subtitle">{summary.harmonyLabel}</p>
+            <p className="app-subtitle">
+              {session.title ?? summary.harmonyLabel}
+            </p>
           </div>
           <div className="header-stats" aria-label="今日のまとめ">
             <span className="stat-chip">
@@ -220,27 +241,35 @@ export function App() {
             highlightEventId={session.highlightEventId}
             onUpdateEvent={handleUpdateEvent}
             onDeleteEvent={handleDeleteEvent}
-            onSetHighlight={handleSetHighlight}
+            onSetHighlight={(eventId) =>
+              handleUpdateReflection({ highlightEventId: eventId })
+            }
             onJumpToStamp={() => setActiveTab("stamp")}
           />
         )}
 
         {activeTab === "map" && (
-          <section className="card-soft empty-state">
-            <p className="empty-state__title">地図ビュー（準備中）</p>
-            <p className="empty-state__desc">
-              次のステップで MapLibre GL JS + OpenFreeMap を接続します。
-            </p>
-          </section>
+          <MapTabView
+            events={session.events}
+            templates={activeTemplates}
+            onStampAtLocation={(payload, location) =>
+              handleStamp(payload, location)
+            }
+          />
         )}
 
         {activeTab === "reflection" && (
-          <section className="card-soft empty-state">
-            <p className="empty-state__title">ふりかえり＆設定（準備中）</p>
-            <p className="empty-state__desc">
-              次のステップで日記・彩りグラフ・パック設定を追加します。
-            </p>
-          </section>
+          <ReflectionView
+            state={state}
+            session={session}
+            summary={summary}
+            onSelectDate={setSelectedDate}
+            onUpdateReflection={handleUpdateReflection}
+            onTogglePack={handleTogglePack}
+            onAddCustomTemplate={handleAddCustomTemplate}
+            onDeleteCustomTemplate={handleDeleteCustomTemplate}
+            onImportState={(nextState) => setState(nextState)}
+          />
         )}
       </main>
 
