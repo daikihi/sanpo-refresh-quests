@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import templatesData from "../src/data/templates.json";
+import {
+  buildDayRibbonGradient,
+  getPastelPalette,
+  paletteToCssVars,
+} from "../src/domain/palette";
+import {
+  OPTIONAL_PACK_IDS,
+  REFRESH_CATEGORIES,
+  clampHappinessLevel,
+  isRefreshCategory,
+  type HappinessLevel,
+} from "../src/domain/types";
+
+describe("pastel palette mapper", () => {
+  it("produces distinct pastel surfaces and gradients across categories and happiness levels", () => {
+    const level1 = getPastelPalette("nature", 1);
+    const level5 = getPastelPalette("nature", 5);
+    const cafeLevel3 = getPastelPalette("cafe", 3);
+
+    expect(level1.surface).not.toBe(level5.surface);
+    expect(level1.gradient).not.toBe(level5.gradient);
+    expect(level1.moodLabel).toBe("ふんわり");
+    expect(level5.moodLabel).toBe("とびきり");
+    expect(level5.gradient).toContain("56%");
+    expect(cafeLevel3.surface).not.toBe(level1.surface);
+  });
+
+  it("clamps out-of-range happiness levels safely", () => {
+    expect(clampHappinessLevel(0)).toBe(1);
+    expect(clampHappinessLevel(-10)).toBe(1);
+    expect(clampHappinessLevel(9)).toBe(5);
+    expect(clampHappinessLevel(3.6)).toBe(4);
+    expect(clampHappinessLevel(Number.NaN)).toBe(3);
+
+    const clampedLow = getPastelPalette("calm", 0);
+    const clampedHigh = getPastelPalette("calm", 99);
+    expect(clampedLow.happinessLevel).toBe(1);
+    expect(clampedHigh.happinessLevel).toBe(5);
+  });
+
+  it("generates CSS custom properties for every category and level", () => {
+    for (const category of REFRESH_CATEGORIES) {
+      for (const level of [1, 2, 3, 4, 5] as HappinessLevel[]) {
+        const palette = getPastelPalette(category, level);
+        const vars = paletteToCssVars(palette);
+        expect(vars["--palette-surface"]).toMatch(/^hsl\(/);
+        expect(vars["--palette-gradient"]).toContain("linear-gradient");
+        expect(vars["--palette-text"]).toMatch(/^#/);
+      }
+    }
+  });
+
+  it("builds a ribbon gradient for empty, single, and multiple events", () => {
+    const emptyRibbon = buildDayRibbonGradient([]);
+    const singleRibbon = buildDayRibbonGradient([
+      { category: "discovery", happinessLevel: 4 },
+    ]);
+    const multiRibbon = buildDayRibbonGradient([
+      { category: "nature", happinessLevel: 2 },
+      { category: "cafe", happinessLevel: 5 },
+      { category: "connection", happinessLevel: 4 },
+    ]);
+
+    expect(emptyRibbon).toContain("linear-gradient(90deg");
+    expect(singleRibbon).toContain("linear-gradient(");
+    expect(multiRibbon).toContain("0%");
+    expect(multiRibbon).toContain("50%");
+    expect(multiRibbon).toContain("100%");
+  });
+});
+
+describe("core & pack templates data", () => {
+  it("contains 6-7 core templates and 4 standard packs with valid categories", () => {
+    expect(templatesData.packs).toHaveLength(4);
+    const packIds = templatesData.packs.map((p) => p.id);
+    for (const expectedId of OPTIONAL_PACK_IDS) {
+      expect(packIds).toContain(expectedId);
+    }
+
+    const coreTemplates = templatesData.templates.filter(
+      (t) => t.packId === "core"
+    );
+    expect(coreTemplates.length).toBeGreaterThanOrEqual(6);
+    expect(coreTemplates.length).toBeLessThanOrEqual(7);
+
+    for (const tpl of templatesData.templates) {
+      expect(isRefreshCategory(tpl.category)).toBe(true);
+      expect(tpl.defaultHappiness).toBeGreaterThanOrEqual(1);
+      expect(tpl.defaultHappiness).toBeLessThanOrEqual(5);
+    }
+  });
+});

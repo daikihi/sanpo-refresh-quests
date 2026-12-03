@@ -1,0 +1,218 @@
+{
+  "packs": [
+    {
+      "id": "morning",
+      "name": "朝さんぽパック",
+      "description": "朝日やパンの香りなど、朝の気持ちよさを集めるパック",
+      "icon": "🌅"
+    },
+    {
+      "id": "cafe",
+      "name": "カフェ＆おやつパック",
+      "description": "コーヒーや焼き菓子、ほっと一息の甘い時間パック",
+      "icon": "☕"
+    },
+    {
+      "id": "nature",
+      "name": "自然＆きせつパック",
+      "description": "木漏れ日、季節の花、川辺の風など自然を感じるパック",
+      "icon": "🌿"
+    },
+    {
+      "id": "city",
+      "name": "まち歩き＆発見パック",
+      "description": "路地裏や本屋さん、街角の小さなときめきパック",
+      "icon": "🏙️"
+    }
+  ],
+  "templates": [
+    {
+      "id": "core-deep-breath",
+      "label": "きもちいい深呼吸",
+      "icon": "🌬️",
+      "category": "movement",
+      "packId": "core",
+      "defaultHappiness": 3
+    },
+    {
+      "id": "core-sky-look",
+      "label": "空を見上げた",
+      "icon": "☁️",
+      "category": "nature",
+      "packId": "core",
+      "defaultHappiness": 3
+    },
+    {
+      "id": "core-drink-break",
+      "label": "おいしい一杯",
+      "icon": "🍵",
+      "category": "cafe",
+      "packId": "core",
+      "defaultHappiness": 3
+    },
+    {
+      "id": "core-small-find",
+      "label": "いいもの見つけた",
+      "icon": "✨",
+      "category": "discovery",
+      "packId": "core",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "core-bench-rest",
+      "label": "ベンチでひと息",
+      "icon": "🪑",
+      "category": "calm",
+      "packId": "core",
+      "defaultHappiness": 3
+    },
+    {
+      "id": "core-warm-moment",
+      "label": "ほっこりした",
+      "icon": "🐾",
+      "category": "connection",
+      "packId": "core",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "core-light-steps",
+      "label": "足どりが軽い",
+      "icon": "👟",
+      "category": "movement",
+      "packId": "core",
+      "defaultHappiness": 3
+    },
+
+    {
+      "id": "morning-sunlight",
+      "label": "朝日をあびた",
+      "icon": "🌅",
+      "category": "nature",
+      "packId": "morning",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "morning-bakery",
+      "label": "焼きたてパンの香り",
+      "icon": "🥐",
+      "category": "cafe",
+      "packId": "morning",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "morning-stretch",
+      "label": "のび〜っとストレッチ",
+      "icon": "🙆",
+      "category": "movement",
+      "packId": "morning",
+      "defaultHappiness": 3
+    },
+    {
+      "id": "morning-quiet-road",
+      "label": "静かな朝の道",
+      "icon": "🌤️",
+      "category": "calm",
+      "packId": "morning",
+      "defaultHappiness": 3
+    },
+
+    {
+      "id": "cafe-handdrip",
+      "label": "お気に入りコーヒー",
+      "icon": "☕",
+      "category": "cafe",
+      "packId": "cafe",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "cafe-sweets",
+      "label": "ごほうびスイーツ",
+      "icon": "🍰",
+      "category": "cafe",
+      "packId": "cafe",
+      "defaultHappiness": 5
+    },
+    {
+      "id": "cafe-window-seat",
+      "label": "窓ぎわ席でまったり",
+      "icon": "🪟",
+      "category": "calm",
+      "packId": "cafe",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "cafe-new-shop",
+      "label": "気になるお店メモ",
+      "icon": "🧁",
+      "category": "discovery",
+      "packId": "cafe",
+      "defaultHappiness": 3
+    },
+
+    {
+      "id": "nature-flower",
+      "label": "季節の花が咲いてた",
+      "icon": "🌼",
+      "category": "nature",
+      "packId": "nature",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "nature-komorebi",
+      "label": "木漏れ日がきれい",
+      "icon": "🌿",
+      "category": "nature",
+      "packId": "nature",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "nature-riverside",
+      "label": "水辺の風を感じた",
+      "icon": "🌊",
+      "category": "calm",
+      "packId": "nature",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "nature-birds",
+      "label": "鳥や虫の声に耳をすます",
+      "icon": "🐦",
+      "category": "connection",
+      "packId": "nature",
+      "defaultHappiness": 3
+    },
+
+    {
+      "id": "city-alley",
+      "label": "初めての路地を探検",
+      "icon": "🗺️",
+      "category": "discovery",
+      "packId": "city",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "city-bookstore",
+      "label": "本屋・雑貨に寄り道",
+      "icon": "📚",
+      "category": "discovery",
+      "packId": "city",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "city-cat",
+      "label": "街のねこ・いぬに遭遇",
+      "icon": "🐱",
+      "category": "connection",
+      "packId": "city",
+      "defaultHappiness": 5
+    },
+    {
+      "id": "city-music",
+      "label": "いい曲が流れてきた",
+      "icon": "🎵",
+      "category": "calm",
+      "packId": "city",
+      "defaultHappiness": 3
+    }
+  ]
+}

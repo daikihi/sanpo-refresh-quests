@@ -1,0 +1,212 @@
+export type RefreshCategory =
+  | "nature"
+  | "cafe"
+  | "discovery"
+  | "movement"
+  | "connection"
+  | "calm";
+
+export type HappinessLevel = 1 | 2 | 3 | 4 | 5;
+
+export type TemplatePackId = "core" | "morning" | "cafe" | "nature" | "city";
+
+export type OptionalPackId = Exclude<TemplatePackId, "core">;
+
+export interface TemplatePackMeta {
+  id: OptionalPackId;
+  name: string;
+  description: string;
+  icon: string;
+}
+
+export interface RefreshTemplate {
+  id: string;
+  label: string;
+  icon: string;
+  category: RefreshCategory;
+  packId: TemplatePackId | "custom";
+  defaultHappiness: HappinessLevel;
+  isCustom?: boolean;
+}
+
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+  placeLabel?: string | null;
+}
+
+export interface RefreshEvent {
+  id: string;
+  templateId: string | null;
+  label: string;
+  icon: string;
+  category: RefreshCategory;
+  happinessLevel: HappinessLevel;
+  timestamp: string;
+  memo: string | null;
+  isSpecial: boolean;
+  specialTag: string | null;
+  location: GeoPoint | null;
+}
+
+export interface RefreshDaySession {
+  date: string;
+  title: string | null;
+  diary: string | null;
+  highlightEventId: string | null;
+  events: RefreshEvent[];
+  updatedAt: string;
+}
+
+export interface StoreSettings {
+  enabledPacks: Record<OptionalPackId, boolean>;
+  customTemplates: RefreshTemplate[];
+  specialTagPresets: string[];
+}
+
+export interface PersistedState {
+  schemaVersion: number;
+  sessions: Record<string, RefreshDaySession>;
+  settings: StoreSettings;
+}
+
+export interface CategoryTheme {
+  category: RefreshCategory;
+  name: string;
+  shortName: string;
+  description: string;
+  hue: number;
+  secondaryHue: number;
+  baseHex: string;
+  accentHex: string;
+  inkHex: string;
+}
+
+export interface PastelPalette {
+  category: RefreshCategory;
+  happinessLevel: HappinessLevel;
+  surface: string;
+  surfaceStrong: string;
+  accent: string;
+  border: string;
+  text: string;
+  gradient: string;
+  glowShadow: string;
+  moodLabel: string;
+}
+
+export const REFRESH_CATEGORIES: readonly RefreshCategory[] = [
+  "nature",
+  "cafe",
+  "discovery",
+  "movement",
+  "connection",
+  "calm",
+] as const;
+
+export const OPTIONAL_PACK_IDS: readonly OptionalPackId[] = [
+  "morning",
+  "cafe",
+  "nature",
+  "city",
+] as const;
+
+export const HAPPINESS_LABELS: Record<HappinessLevel, string> = {
+  1: "ふんわり",
+  2: "ほっこり",
+  3: "うれしい",
+  4: "わくわく",
+  5: "とびきり",
+};
+
+export const CATEGORY_THEMES: Record<RefreshCategory, CategoryTheme> = {
+  nature: {
+    category: "nature",
+    name: "自然・そら",
+    shortName: "自然",
+    description: "風や木漏れ日、季節の草花にふれるひととき",
+    hue: 152,
+    secondaryHue: 174,
+    baseHex: "#d9f3e6",
+    accentHex: "#48a982",
+    inkHex: "#1d3d31",
+  },
+  cafe: {
+    category: "cafe",
+    name: "カフェ・おやつ",
+    shortName: "カフェ",
+    description: "コーヒーや甘いもの、おいしい香りのごほうび",
+    hue: 26,
+    secondaryHue: 42,
+    baseHex: "#fce6d4",
+    accentHex: "#e08754",
+    inkHex: "#4a2b1a",
+  },
+  discovery: {
+    category: "discovery",
+    name: "発見・寄り道",
+    shortName: "発見",
+    description: "路地裏や小さな雑貨、新しい景色との出会い",
+    hue: 268,
+    secondaryHue: 292,
+    baseHex: "#e9e0fb",
+    accentHex: "#8d72d6",
+    inkHex: "#31244f",
+  },
+  movement: {
+    category: "movement",
+    name: "からだ・深呼吸",
+    shortName: "からだ",
+    description: "軽やかな足どりやストレッチ、気持ちいい深呼吸",
+    hue: 204,
+    secondaryHue: 188,
+    baseHex: "#d9eefc",
+    accentHex: "#4c96cc",
+    inkHex: "#1b364d",
+  },
+  connection: {
+    category: "connection",
+    name: "ひと・どうぶつ",
+    shortName: "ふれあい",
+    description: "あいさつや猫との遭遇、心があたたまる瞬間",
+    hue: 344,
+    secondaryHue: 12,
+    baseHex: "#fcdce6",
+    accentHex: "#d96c8e",
+    inkHex: "#4d2030",
+  },
+  calm: {
+    category: "calm",
+    name: "ひと息・余白",
+    shortName: "ひと息",
+    description: "ベンチでぼーっとしたり、音楽と静けさを味わう時間",
+    hue: 46,
+    secondaryHue: 32,
+    baseHex: "#fbf1cc",
+    accentHex: "#c99a38",
+    inkHex: "#423415",
+  },
+};
+
+export const DEFAULT_SPECIAL_TAG_PRESETS: readonly string[] = [
+  "今日のベスト",
+  "また来たい",
+  "小さな発見",
+  "ごほうび",
+  "季節の記憶",
+] as const;
+
+export function isRefreshCategory(value: unknown): value is RefreshCategory {
+  return (
+    typeof value === "string" &&
+    (REFRESH_CATEGORIES as readonly string[]).includes(value)
+  );
+}
+
+export function clampHappinessLevel(value: unknown): HappinessLevel {
+  const num = typeof value === "number" ? Math.round(value) : Number(value);
+  if (!Number.isFinite(num)) return 3;
+  if (num <= 1) return 1;
+  if (num >= 5) return 5;
+  return num as HappinessLevel;
+}
