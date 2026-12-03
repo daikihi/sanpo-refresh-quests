@@ -1,0 +1,12 @@
+:root {
+  color-scheme: light;
+  font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Zen Maru Gothic",
+    ui-rounded, system-ui, -apple-system, sans-serif;
+  background-color: #fbf9f5;
+  color: #3f3a36;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
