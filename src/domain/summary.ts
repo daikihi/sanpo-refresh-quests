@@ -1,7 +1,9 @@
+import { moodFromHappinessLevel } from "./palette";
 import {
   CATEGORY_THEMES,
   REFRESH_CATEGORIES,
   type HappinessLevel,
+  type MoodPoint,
   type RefreshCategory,
   type RefreshDaySession,
   type RefreshEvent,
@@ -25,6 +27,7 @@ export interface MoodTrajectoryPoint {
   icon: string;
   category: RefreshCategory;
   happinessLevel: HappinessLevel;
+  mood: MoodPoint;
   timestamp: string;
 }
 
@@ -119,6 +122,7 @@ export function summarizeDaySession(session: RefreshDaySession): DaySummary {
       icon: event.icon,
       category: event.category,
       happinessLevel: event.happinessLevel,
+      mood: event.mood ?? moodFromHappinessLevel(event.happinessLevel),
       timestamp: event.timestamp,
     });
 

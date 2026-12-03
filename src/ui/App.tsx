@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { buildDayRibbonGradient, getPastelPalette } from "../domain/palette";
-import { summarizeDaySession } from "../domain/summary";
 import {
-  MOOD_ICONS,
-  type GeoPoint,
-  type OptionalPackId,
-  type PersistedState,
-} from "../domain/types";
+  buildDayRibbonGradient,
+  moodFromHappinessLevel,
+  resolveMoodDescriptor,
+} from "../domain/palette";
+import { summarizeDaySession } from "../domain/summary";
+import type { GeoPoint, OptionalPackId, PersistedState } from "../domain/types";
 import {
   addCustomTemplate,
   addEventToSession,
@@ -71,6 +70,26 @@ export function App() {
     [session.events]
   );
 
+  const trajectory = useMemo(
+    () =>
+      session.events.map((evt) => ({
+        id: evt.id,
+        label: evt.label,
+        icon: evt.icon,
+        mood: evt.mood ?? moodFromHappinessLevel(evt.happinessLevel),
+      })),
+    [session.events]
+  );
+
+  const firstEvt = session.events[0] ?? null;
+  const lastEvt = session.events[session.events.length - 1] ?? null;
+  const firstDesc = firstEvt
+    ? resolveMoodDescriptor(firstEvt.mood, firstEvt.happinessLevel)
+    : null;
+  const lastDesc = lastEvt
+    ? resolveMoodDescriptor(lastEvt.mood, lastEvt.happinessLevel)
+    : null;
+
   const showToast = (text: string, bg: string) => {
     setToast({ text, bg });
     window.setTimeout(() => {
@@ -85,14 +104,15 @@ export function App() {
       icon: payload.icon,
       category: payload.category,
       happinessLevel: payload.happinessLevel,
+      mood: payload.mood,
       memo: payload.memo ?? null,
       location: location ?? null,
     });
     setState(result.state);
-    const palette = getPastelPalette(payload.category, payload.happinessLevel);
+    const moodDesc = resolveMoodDescriptor(payload.mood, payload.happinessLevel);
     showToast(
-      `${payload.icon} 「${payload.label}」Lv.${payload.happinessLevel} をきろく！`,
-      palette.surfaceStrong
+      `${payload.icon} 「${payload.label}」（${moodDesc.icon} ${moodDesc.shortLabel}）をきろく`,
+      moodDesc.surface
     );
   };
 
@@ -118,7 +138,7 @@ export function App() {
 
   const handleAddCustomTemplate = (input: AddCustomTemplateInput) => {
     setState((prev) => addCustomTemplate(prev, input).state);
-    showToast(`🌸 「${input.label}」をマイスタンプに追加しました！`, "#e8f5ee");
+    showToast(`🌸 「${input.label}」をマイスタンプに追加しました`, "#e6f0ea");
   };
 
   const handleDeleteCustomTemplate = (templateId: string) => {
@@ -146,11 +166,11 @@ export function App() {
             <span className="stat-chip">
               <strong>{summary.totalEvents}</strong> 件
             </span>
-            {summary.firstLevel && summary.lastLevel && (
+            {firstDesc && lastDesc && (
               <span className="stat-chip">
                 {summary.totalEvents >= 2
-                  ? `${MOOD_ICONS[summary.firstLevel]}→${MOOD_ICONS[summary.lastLevel]}`
-                  : `${MOOD_ICONS[summary.lastLevel]} Lv.${summary.lastLevel}`}
+                  ? `${firstDesc.icon}→${lastDesc.icon}`
+                  : `${lastDesc.icon} ${lastDesc.shortLabel}`}
               </span>
             )}
             {summary.specialCount > 0 && (
@@ -207,7 +227,11 @@ export function App() {
       <main className="app-main">
         {activeTab === "stamp" && (
           <div className="tab-stack">
-            <StampPad templates={activeTemplates} onStamp={handleStamp} />
+            <StampPad
+              templates={activeTemplates}
+              trajectory={trajectory}
+              onStamp={handleStamp}
+            />
             {session.events.length > 0 && (
               <div className="mini-recent card-soft">
                 <div className="mini-recent__header">
@@ -222,18 +246,21 @@ export function App() {
                 </div>
                 <div className="mini-recent__chips">
                   {session.events.slice(-4).map((evt) => {
-                    const p = getPastelPalette(evt.category, evt.happinessLevel);
+                    const m = resolveMoodDescriptor(
+                      evt.mood,
+                      evt.happinessLevel
+                    );
                     return (
                       <span
                         key={evt.id}
                         className="recent-pill"
                         style={{
-                          background: p.gradient,
-                          borderColor: p.border,
-                          color: p.text,
+                          backgroundColor: m.surface,
+                          borderColor: m.border,
+                          color: m.text,
                         }}
                       >
-                        {evt.icon} {evt.label} (Lv.{evt.happinessLevel})
+                        {evt.icon} {evt.label}（{m.icon} {m.shortLabel}）
                       </span>
                     );
                   })}

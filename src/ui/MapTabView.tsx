@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { getPastelPalette, paletteToCssVars } from "../domain/palette";
+import {
+  happinessLevelFromMood,
+  moodToCssVars,
+  resolveMoodDescriptor,
+} from "../domain/palette";
 import {
   CATEGORY_THEMES,
-  HAPPINESS_LABELS,
-  MOOD_ICONS,
   type GeoPoint,
-  type HappinessLevel,
+  type MoodPoint,
   type RefreshEvent,
   type RefreshTemplate,
 } from "../domain/types";
 import { SanpoMapController } from "../map/mapView";
+import { MoodMap2D } from "./MoodMap2D";
 import type { StampPayload } from "./StampPad";
 
 interface MapTabViewProps {
@@ -17,8 +20,6 @@ interface MapTabViewProps {
   templates: RefreshTemplate[];
   onStampAtLocation: (payload: StampPayload, location: GeoPoint) => void;
 }
-
-const HAPPINESS_LEVELS: readonly HappinessLevel[] = [1, 2, 3, 4, 5];
 
 export function MapTabView({
   events,
@@ -30,11 +31,15 @@ export function MapTabView({
 
   const [draftPoint, setDraftPoint] = useState<GeoPoint | null>(null);
   const [placeLabel, setPlaceLabel] = useState("");
-  const [selectedLevel, setSelectedLevel] = useState<HappinessLevel>(2);
+  const [selectedMood, setSelectedMood] = useState<MoodPoint>({
+    valence: 0,
+    arousal: 0,
+  });
   const [locating, setLocating] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const pinnedEvents = events.filter((e) => e.location !== null);
+  const selectedMoodDesc = resolveMoodDescriptor(selectedMood);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -71,7 +76,9 @@ export function MapTabView({
 
   const handleUseCurrentLocation = () => {
     if (!("geolocation" in navigator)) {
-      setStatusMessage("このブラウザでは位置情報（Geolocation）が利用できません。地図をタップして地点を選んでください。");
+      setStatusMessage(
+        "このブラウザでは位置情報（Geolocation）が利用できません。地図をタップして地点を選んでください。"
+      );
       return;
     }
 
@@ -108,7 +115,8 @@ export function MapTabView({
         label: template.label,
         icon: template.icon,
         category: template.category,
-        happinessLevel: selectedLevel,
+        happinessLevel: happinessLevelFromMood(selectedMood),
+        mood: selectedMood,
       },
       {
         lat: draftPoint.lat,
@@ -201,49 +209,29 @@ export function MapTabView({
           </div>
 
           <div className="field-group">
-            <span>いまの気分（1〜5）</span>
-            <div className="happiness-pills">
-              {HAPPINESS_LEVELS.map((level) => {
-                const p = getPastelPalette("nature", level);
-                return (
-                  <button
-                    key={level}
-                    type="button"
-                    className={`happiness-pill ${
-                      selectedLevel === level ? "is-active" : ""
-                    }`}
-                    aria-pressed={selectedLevel === level}
-                    style={paletteToCssVars(p) as CSSProperties}
-                    onClick={() => setSelectedLevel(level)}
-                  >
-                    <span className="happiness-pill__num">
-                      <span aria-hidden="true">{MOOD_ICONS[level]}</span> {level}
-                    </span>
-                    <span className="happiness-pill__label">
-                      {HAPPINESS_LABELS[level]}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <span>
+              いまの気分：{selectedMoodDesc.icon} {selectedMoodDesc.label}
+            </span>
+            <MoodMap2D
+              value={selectedMood}
+              onChange={setSelectedMood}
+              compact
+              ariaLabel="地図ピン用の2D気分マップ"
+            />
           </div>
 
           <div className="map-template-chips">
-            {templates.map((tpl) => {
-              const p = getPastelPalette(tpl.category, selectedLevel);
-              return (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  className="map-template-chip"
-                  style={paletteToCssVars(p) as CSSProperties}
-                  onClick={() => handleStampHere(tpl)}
-                >
-                  <span aria-hidden="true">{tpl.icon}</span>
-                  <span>{tpl.label}</span>
-                </button>
-              );
-            })}
+            {templates.map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                className="map-template-chip"
+                onClick={() => handleStampHere(tpl)}
+              >
+                <span aria-hidden="true">{tpl.icon}</span>
+                <span>{tpl.label}</span>
+              </button>
+            ))}
           </div>
         </div>
       )}
@@ -259,14 +247,17 @@ export function MapTabView({
         ) : (
           <ul className="pinned-list">
             {pinnedEvents.map((evt) => {
-              const p = getPastelPalette(evt.category, evt.happinessLevel);
+              const moodDesc = resolveMoodDescriptor(
+                evt.mood,
+                evt.happinessLevel
+              );
               const theme = CATEGORY_THEMES[evt.category];
               return (
                 <li key={evt.id}>
                   <button
                     type="button"
                     className="pinned-list-item"
-                    style={paletteToCssVars(p) as CSSProperties}
+                    style={moodToCssVars(moodDesc) as CSSProperties}
                     onClick={() => {
                       if (evt.location) {
                         controllerRef.current?.flyTo(
@@ -283,7 +274,7 @@ export function MapTabView({
                     <span className="pinned-list-item__body">
                       <strong>{evt.label}</strong>
                       <small>
-                        {theme.shortName} · Lv.{evt.happinessLevel} {p.moodLabel}
+                        {moodDesc.icon} {moodDesc.shortLabel} · {theme.shortName}
                         {evt.location?.placeLabel
                           ? ` · ${evt.location.placeLabel}`
                           : ""}

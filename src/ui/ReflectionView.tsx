@@ -1,14 +1,13 @@
 import { useRef, useState, type CSSProperties } from "react";
 import {
   buildDayRibbonGradient,
-  getPastelPalette,
-  paletteToCssVars,
+  moodToCssVars,
+  resolveMoodDescriptor,
 } from "../domain/palette";
 import type { DaySummary } from "../domain/summary";
 import {
   CATEGORY_THEMES,
   HAPPINESS_LABELS,
-  MOOD_ICONS,
   REFRESH_CATEGORIES,
   type HappinessLevel,
   type OptionalPackId,
@@ -23,6 +22,7 @@ import {
   importStateFromJson,
   type AddCustomTemplateInput,
 } from "../storage/localStore";
+import { MoodMap2D } from "./MoodMap2D";
 
 interface ReflectionViewProps {
   state: PersistedState;
@@ -56,7 +56,7 @@ export function ReflectionView({
   const [customLabel, setCustomLabel] = useState("");
   const [customIcon, setCustomIcon] = useState<string>("🌸");
   const [customCategory, setCustomCategory] = useState<RefreshCategory>("calm");
-  const [customHappiness, setCustomHappiness] = useState<HappinessLevel>(4);
+  const [customHappiness, setCustomHappiness] = useState<HappinessLevel>(2);
   const [transferMsg, setTransferMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -69,6 +69,30 @@ export function ReflectionView({
   const specialTagEntries = Object.entries(summary.specialTagCounts).sort(
     (a, b) => b[1] - a[1]
   );
+
+  const firstTraj = summary.moodTrajectory[0] ?? null;
+  const lastTraj =
+    summary.moodTrajectory[summary.moodTrajectory.length - 1] ?? null;
+  const firstDesc = firstTraj
+    ? resolveMoodDescriptor(firstTraj.mood, firstTraj.happinessLevel)
+    : null;
+  const lastDesc = lastTraj
+    ? resolveMoodDescriptor(lastTraj.mood, lastTraj.happinessLevel)
+    : null;
+
+  const trajectoryNodes = summary.moodTrajectory.map((pt) => {
+    const dt = new Date(pt.timestamp);
+    const timeLabel = Number.isNaN(dt.getTime())
+      ? undefined
+      : `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+    return {
+      id: pt.eventId,
+      label: pt.label,
+      icon: pt.icon,
+      mood: pt.mood,
+      timeLabel,
+    };
+  });
 
   const handleCreateTemplate = (event: React.FormEvent) => {
     event.preventDefault();
@@ -102,7 +126,9 @@ export function ReflectionView({
       await navigator.clipboard.writeText(exportStateToJson(state));
       setTransferMsg("JSON をクリップボードにコピーしました。");
     } catch {
-      setTransferMsg("クリップボードへのコピーに失敗しました。ファイル書き出しをお試しください。");
+      setTransferMsg(
+        "クリップボードへのコピーに失敗しました。ファイル書き出しをお試しください。"
+      );
     }
   };
 
@@ -117,7 +143,9 @@ export function ReflectionView({
       onImportState(migrated);
       setTransferMsg("JSON データを安全に読み込みました！");
     } catch {
-      setTransferMsg("JSON の読み込みに失敗しました。ファイル形式を確認してください。");
+      setTransferMsg(
+        "JSON の読み込みに失敗しました。ファイル形式を確認してください。"
+      );
     } finally {
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
@@ -127,7 +155,7 @@ export function ReflectionView({
 
   return (
     <section className="reflection-view" aria-label="1日のふりかえりと設定">
-      {/* 1. Daily summary metrics & color harmony */}
+      {/* 1. Daily summary metrics & 2D mood journey */}
       <div className="card-soft reflection-summary">
         <div
           className="reflection-ribbon"
@@ -144,22 +172,12 @@ export function ReflectionView({
 
         <div className="metrics-grid">
           <div className="metric-box">
-            <span className="metric-box__label">気分の変化</span>
+            <span className="metric-box__label">気分のうつりかわり</span>
             <strong className="metric-box__value">
-              {summary.firstLevel && summary.lastLevel
-                ? `${MOOD_ICONS[summary.firstLevel]}→${MOOD_ICONS[summary.lastLevel]}${
-                    summary.moodDelta !== 0
-                      ? ` (${summary.moodDelta > 0 ? `+${summary.moodDelta}` : summary.moodDelta})`
-                      : ""
-                  }`
-                : "-"}
-            </strong>
-          </div>
-          <div className="metric-box">
-            <span className="metric-box__label">平均気分</span>
-            <strong className="metric-box__value">
-              {summary.averageHappiness > 0
-                ? `Lv.${summary.averageHappiness}`
+              {firstDesc && lastDesc
+                ? summary.totalEvents >= 2
+                  ? `${firstDesc.icon}→${lastDesc.icon}`
+                  : `${lastDesc.icon} ${lastDesc.shortLabel}`
                 : "-"}
             </strong>
           </div>
@@ -171,58 +189,38 @@ export function ReflectionView({
             <span className="metric-box__label">スペシャル</span>
             <strong className="metric-box__value">★ {summary.specialCount}</strong>
           </div>
+          <div className="metric-box">
+            <span className="metric-box__label">地図ピン</span>
+            <strong className="metric-box__value">📍 {summary.pinnedCount}</strong>
+          </div>
         </div>
 
-        {/* Chronological mood curve */}
-        {summary.moodTrajectory.length >= 2 && (
+        {trajectoryNodes.length >= 1 && (
           <div className="reflection-trajectory">
             <div className="mood-journey-strip__head">
-              <span className="eyebrow">時系列の気分ウェーブ</span>
-              {summary.firstLevel && summary.lastLevel && (
-                <span
-                  className={`mood-delta-pill ${summary.moodDelta > 0 ? "is-up" : ""}`}
-                >
-                  {HAPPINESS_LABELS[summary.firstLevel]} →{" "}
-                  {HAPPINESS_LABELS[summary.lastLevel]}
+              <span className="eyebrow">2D 気分の移動軌跡</span>
+              {firstDesc && lastDesc && trajectoryNodes.length >= 2 && (
+                <span className="mood-delta-pill">
+                  {firstDesc.icon} {firstDesc.shortLabel} → {lastDesc.icon}{" "}
+                  {lastDesc.shortLabel}
                 </span>
               )}
             </div>
-            <div className="mood-step-track">
-              {summary.moodTrajectory.map((pt) => {
-                const p = getPastelPalette(pt.category, pt.happinessLevel);
-                const t = new Date(pt.timestamp);
-                const hhmm = Number.isNaN(t.getTime())
-                  ? "--:--"
-                  : `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
-                return (
-                  <div key={pt.eventId} className="mood-step-node">
-                    <div className="mood-step-bar-wrap">
-                      <span
-                        className="mood-step-dot"
-                        style={{
-                          bottom: `${(pt.happinessLevel - 1) * 22}%`,
-                          background: p.gradient,
-                          borderColor: p.accent,
-                        }}
-                        title={`${hhmm} ${pt.label} (Lv.${pt.happinessLevel} ${p.moodLabel})`}
-                      >
-                        {pt.icon}
-                      </span>
-                    </div>
-                    <span className="mood-step-time">{hhmm}</span>
-                  </div>
-                );
-              })}
-            </div>
+            <MoodMap2D
+              trajectory={trajectoryNodes}
+              readOnly
+              showPresets={false}
+              ariaLabel="1日の2D気分移動軌跡"
+            />
           </div>
         )}
 
         {/* Category balance */}
         <div className="balance-section">
-          <span className="eyebrow">彩りバランス</span>
+          <span className="eyebrow">カテゴリの内訳</span>
           {summary.totalEvents === 0 ? (
             <p className="muted-caption">
-              スタンプが増えると、ここに1日の彩りバランスが表示されます。
+              スタンプが増えると、ここに1日の内訳が表示されます。
             </p>
           ) : (
             <>
@@ -272,44 +270,47 @@ export function ReflectionView({
         </div>
 
         {highlightEvent ? (
-          <div
-            className="highlight-spotlight"
-            style={
-              paletteToCssVars(
-                getPastelPalette(
-                  highlightEvent.category,
-                  highlightEvent.happinessLevel
-                )
-              ) as CSSProperties
-            }
-          >
-            <div className="highlight-spotlight__badge">
-              👑{" "}
-              {session.highlightEventId === highlightEvent.id
-                ? "今日のハイライト"
-                : "スペシャルピックアップ"}
-            </div>
-            <div className="highlight-spotlight__main">
-              <span className="highlight-spotlight__icon" aria-hidden="true">
-                {highlightEvent.icon}
-              </span>
-              <div>
-                <strong>{highlightEvent.label}</strong>
-                <p>
-                  Lv.{highlightEvent.happinessLevel}{" "}
-                  {HAPPINESS_LABELS[highlightEvent.happinessLevel]}
-                  {highlightEvent.specialTag
-                    ? ` · ★ ${highlightEvent.specialTag}`
-                    : ""}
-                </p>
-                {highlightEvent.memo && (
-                  <p className="highlight-spotlight__memo">
-                    {highlightEvent.memo}
-                  </p>
-                )}
+          (() => {
+            const hlMood = resolveMoodDescriptor(
+              highlightEvent.mood,
+              highlightEvent.happinessLevel
+            );
+            return (
+              <div
+                className="highlight-spotlight"
+                style={moodToCssVars(hlMood) as CSSProperties}
+              >
+                <div className="highlight-spotlight__badge">
+                  👑{" "}
+                  {session.highlightEventId === highlightEvent.id
+                    ? "今日のハイライト"
+                    : "スペシャルピックアップ"}
+                </div>
+                <div className="highlight-spotlight__main">
+                  <span
+                    className="highlight-spotlight__icon"
+                    aria-hidden="true"
+                  >
+                    {highlightEvent.icon}
+                  </span>
+                  <div>
+                    <strong>{highlightEvent.label}</strong>
+                    <p>
+                      {hlMood.icon} {hlMood.label}
+                      {highlightEvent.specialTag
+                        ? ` · ★ ${highlightEvent.specialTag}`
+                        : ""}
+                    </p>
+                    {highlightEvent.memo && (
+                      <p className="highlight-spotlight__memo">
+                        {highlightEvent.memo}
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+            );
+          })()
         ) : (
           <p className="muted-caption">
             タイムラインでイベントの「★」や「今日のハイライトに選ぶ」を押すと、ここに飾られます。
@@ -329,11 +330,14 @@ export function ReflectionView({
               }
             >
               <option value="">（未選択）</option>
-              {session.events.map((evt) => (
-                <option key={evt.id} value={evt.id}>
-                  {evt.icon} {evt.label}（Lv.{evt.happinessLevel}）
-                </option>
-              ))}
+              {session.events.map((evt) => {
+                const m = resolveMoodDescriptor(evt.mood, evt.happinessLevel);
+                return (
+                  <option key={evt.id} value={evt.id}>
+                    {evt.icon} {evt.label}（{m.icon} {m.shortLabel}）
+                  </option>
+                );
+              })}
             </select>
           </label>
         )}
@@ -365,7 +369,7 @@ export function ReflectionView({
             className="soft-input"
             value={session.title ?? ""}
             onChange={(e) => onUpdateReflection({ title: e.target.value })}
-            placeholder="例：金木犀の香る夕方さんぽ"
+            placeholder="例：少しモヤモヤしたけど夕方の風で落ち着いた日"
             maxLength={50}
           />
         </label>
@@ -377,7 +381,7 @@ export function ReflectionView({
             rows={4}
             value={session.diary ?? ""}
             onChange={(e) => onUpdateReflection({ diary: e.target.value })}
-            placeholder="今日いちばん心がほどけた瞬間や、また歩きたい道のことなどを自由に…"
+            placeholder="散歩前後の気分の変化や、見つけた景色などを自由に…"
           />
         </label>
 
@@ -541,28 +545,21 @@ export function ReflectionView({
 
         {state.settings.customTemplates.length > 0 && (
           <ul className="custom-tpl-list">
-            {state.settings.customTemplates.map((tpl) => {
-              const p = getPastelPalette(tpl.category, tpl.defaultHappiness);
-              return (
-                <li
-                  key={tpl.id}
-                  className="custom-tpl-item"
-                  style={paletteToCssVars(p) as CSSProperties}
+            {state.settings.customTemplates.map((tpl) => (
+              <li key={tpl.id} className="custom-tpl-item">
+                <span>
+                  {tpl.icon} <strong>{tpl.label}</strong>（
+                  {CATEGORY_THEMES[tpl.category].shortName}）
+                </span>
+                <button
+                  type="button"
+                  className="btn-soft-small"
+                  onClick={() => onDeleteCustomTemplate(tpl.id)}
                 >
-                  <span>
-                    {tpl.icon} <strong>{tpl.label}</strong>（
-                    {CATEGORY_THEMES[tpl.category].shortName}）
-                  </span>
-                  <button
-                    type="button"
-                    className="btn-soft-small"
-                    onClick={() => onDeleteCustomTemplate(tpl.id)}
-                  >
-                    削除
-                  </button>
-                </li>
-              );
-            })}
+                  削除
+                </button>
+              </li>
+            ))}
           </ul>
         )}
       </div>

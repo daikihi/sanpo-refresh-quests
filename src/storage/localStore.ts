@@ -1,11 +1,17 @@
 import templatesJson from "../data/templates.json";
 import {
+  happinessLevelFromMood,
+  moodFromHappinessLevel,
+  normalizeMoodPoint,
+} from "../domain/palette";
+import {
   DEFAULT_SPECIAL_TAG_PRESETS,
   OPTIONAL_PACK_IDS,
   clampHappinessLevel,
   isRefreshCategory,
   type GeoPoint,
   type HappinessLevel,
+  type MoodPoint,
   type OptionalPackId,
   type PersistedState,
   type RefreshCategory,
@@ -36,7 +42,8 @@ export interface AddEventInput {
   label: string;
   icon: string;
   category: RefreshCategory;
-  happinessLevel: HappinessLevel;
+  happinessLevel?: HappinessLevel;
+  mood?: MoodPoint | null;
   timestamp?: string;
   memo?: string | null;
   isSpecial?: boolean;
@@ -49,6 +56,7 @@ export interface UpdateEventPatch {
   icon?: string;
   category?: RefreshCategory;
   happinessLevel?: HappinessLevel;
+  mood?: MoodPoint | null;
   timestamp?: string;
   memo?: string | null;
   isSpecial?: boolean;
@@ -151,7 +159,14 @@ function migrateEvent(raw: unknown, fallbackDate: string): RefreshEvent | null {
   const category: RefreshCategory = isRefreshCategory(record.category)
     ? record.category
     : "calm";
-  const happinessLevel = clampHappinessLevel(record.happinessLevel ?? 3);
+  const normalizedMood = normalizeMoodPoint(record.mood);
+  const happinessLevel =
+    record.happinessLevel !== undefined
+      ? clampHappinessLevel(record.happinessLevel)
+      : normalizedMood
+        ? happinessLevelFromMood(normalizedMood)
+        : 2;
+  const mood = normalizedMood ?? moodFromHappinessLevel(happinessLevel);
   const timestamp =
     typeof record.timestamp === "string" && !Number.isNaN(Date.parse(record.timestamp))
       ? record.timestamp
@@ -169,6 +184,7 @@ function migrateEvent(raw: unknown, fallbackDate: string): RefreshEvent | null {
     icon,
     category,
     happinessLevel,
+    mood,
     timestamp,
     memo: asNullableString(record.memo),
     isSpecial,
@@ -376,13 +392,23 @@ export function addEventToSession(
   const specialTag = asNullableString(input.specialTag);
   const isSpecial = Boolean(input.isSpecial) || specialTag !== null;
 
+  const normalizedMood = normalizeMoodPoint(input.mood);
+  const happinessLevel =
+    input.happinessLevel !== undefined
+      ? clampHappinessLevel(input.happinessLevel)
+      : normalizedMood
+        ? happinessLevelFromMood(normalizedMood)
+        : 2;
+  const mood = normalizedMood ?? moodFromHappinessLevel(happinessLevel);
+
   const event: RefreshEvent = {
     id: createId("evt"),
     templateId: asNullableString(input.templateId),
     label: input.label.trim() || "小さなリフレッシュ",
     icon: input.icon.trim() || "✨",
     category: input.category,
-    happinessLevel: clampHappinessLevel(input.happinessLevel),
+    happinessLevel,
+    mood,
     timestamp: input.timestamp ?? nowIso,
     memo: asNullableString(input.memo),
     isSpecial,
@@ -444,6 +470,22 @@ export function updateEventInSession(
             ? true
             : event.isSpecial;
 
+      const nextMood =
+        patch.mood !== undefined
+          ? normalizeMoodPoint(patch.mood) ??
+            moodFromHappinessLevel(
+              patch.happinessLevel ?? event.happinessLevel
+            )
+          : patch.happinessLevel !== undefined
+            ? moodFromHappinessLevel(patch.happinessLevel)
+            : event.mood;
+      const nextHappiness =
+        patch.happinessLevel !== undefined
+          ? clampHappinessLevel(patch.happinessLevel)
+          : patch.mood !== undefined && nextMood
+            ? happinessLevelFromMood(nextMood)
+            : event.happinessLevel;
+
       return {
         ...event,
         label:
@@ -455,10 +497,8 @@ export function updateEventInSession(
             ? patch.icon.trim() || event.icon
             : event.icon,
         category: patch.category ?? event.category,
-        happinessLevel:
-          patch.happinessLevel !== undefined
-            ? clampHappinessLevel(patch.happinessLevel)
-            : event.happinessLevel,
+        happinessLevel: nextHappiness,
+        mood: nextMood,
         timestamp: patch.timestamp ?? event.timestamp,
         memo: patch.memo !== undefined ? asNullableString(patch.memo) : event.memo,
         isSpecial: nextIsSpecial,

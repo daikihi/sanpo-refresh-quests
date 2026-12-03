@@ -4,7 +4,7 @@ import maplibregl, {
   type Marker,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { getPastelPalette } from "../domain/palette";
+import { resolveMoodDescriptor } from "../domain/palette";
 import { CATEGORY_THEMES, type GeoPoint, type RefreshEvent } from "../domain/types";
 
 export const OPENFREEMAP_STYLE_URL =
@@ -31,16 +31,16 @@ function escapeHtml(text: string): string {
 }
 
 function createEventMarkerElement(event: RefreshEvent): HTMLButtonElement {
-  const palette = getPastelPalette(event.category, event.happinessLevel);
+  const moodDesc = resolveMoodDescriptor(event.mood, event.happinessLevel);
   const el = document.createElement("button");
   el.type = "button";
   el.className = `sanpo-map-pin ${event.isSpecial ? "is-special" : ""}`;
-  el.style.background = palette.gradient;
-  el.style.borderColor = palette.accent;
-  el.style.color = palette.text;
+  el.style.background = moodDesc.gradient;
+  el.style.borderColor = moodDesc.accent;
+  el.style.color = moodDesc.text;
   el.setAttribute(
     "aria-label",
-    `${event.label}（Lv.${event.happinessLevel} ${palette.moodLabel}）`
+    `${event.label}（${moodDesc.label}）`
   );
 
   const iconSpan = document.createElement("span");
@@ -48,10 +48,10 @@ function createEventMarkerElement(event: RefreshEvent): HTMLButtonElement {
   iconSpan.textContent = event.icon;
   el.appendChild(iconSpan);
 
-  const lvSpan = document.createElement("span");
-  lvSpan.className = "sanpo-map-pin__lv";
-  lvSpan.textContent = String(event.happinessLevel);
-  el.appendChild(lvSpan);
+  const moodSpan = document.createElement("span");
+  moodSpan.className = "sanpo-map-pin__lv";
+  moodSpan.textContent = moodDesc.icon;
+  el.appendChild(moodSpan);
 
   return el;
 }
@@ -186,13 +186,13 @@ export class SanpoMapController {
     for (const event of events) {
       if (!event.location) continue;
       const el = createEventMarkerElement(event);
-      const palette = getPastelPalette(event.category, event.happinessLevel);
+      const moodDesc = resolveMoodDescriptor(event.mood, event.happinessLevel);
       const theme = CATEGORY_THEMES[event.category];
 
       const popupHtml = `
         <div class="sanpo-map-popup">
           <strong>${escapeHtml(event.icon)} ${escapeHtml(event.label)}</strong>
-          <div>${escapeHtml(theme.shortName)} · Lv.${event.happinessLevel} ${escapeHtml(palette.moodLabel)}</div>
+          <div>${escapeHtml(moodDesc.icon)} ${escapeHtml(moodDesc.label)} · ${escapeHtml(theme.shortName)}</div>
           ${event.location.placeLabel ? `<div>📍 ${escapeHtml(event.location.placeLabel)}</div>` : ""}
           ${event.memo ? `<p>${escapeHtml(event.memo)}</p>` : ""}
         </div>

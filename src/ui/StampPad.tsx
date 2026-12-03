@@ -1,20 +1,18 @@
+import { useState, type CSSProperties } from "react";
 import {
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
-import { getPastelPalette, paletteToCssVars } from "../domain/palette";
+  happinessLevelFromMood,
+  moodToCssVars,
+  resolveMoodDescriptor,
+} from "../domain/palette";
 import {
   CATEGORY_THEMES,
-  HAPPINESS_LABELS,
-  MOOD_ICONS,
   REFRESH_CATEGORIES,
-  clampHappinessLevel,
   type HappinessLevel,
+  type MoodPoint,
   type RefreshCategory,
   type RefreshTemplate,
 } from "../domain/types";
+import { MoodMap2D, type TrajectoryNode } from "./MoodMap2D";
 
 export interface StampPayload {
   templateId: string | null;
@@ -22,153 +20,58 @@ export interface StampPayload {
   icon: string;
   category: RefreshCategory;
   happinessLevel: HappinessLevel;
+  mood: MoodPoint;
   memo?: string | null;
 }
 
 interface StampPadProps {
   templates: RefreshTemplate[];
   onStamp: (payload: StampPayload) => void;
+  trajectory?: TrajectoryNode[];
   locationHint?: string | null;
 }
 
-interface DragState {
-  templateId: string;
-  pointerId: number;
-  startX: number;
-  startY: number;
-  baseLevel: HappinessLevel;
-  currentLevel: HappinessLevel;
-  moved: boolean;
-}
+const QUICK_ICONS = ["✨", "🌿", "☕", "🌼", "🌤️", "🐾", "🎵", "🚪"] as const;
 
-const HAPPINESS_LEVELS: readonly HappinessLevel[] = [1, 2, 3, 4, 5];
-const SLIDE_STEP_PX = 28;
-const SLIDE_ACTIVATE_PX = 14;
-
-const QUICK_ICONS = ["✨", "🌿", "☕", "🌼", "🌤️", "🐾", "🎵", "🍰"] as const;
-
-export function StampPad({ templates, onStamp, locationHint }: StampPadProps) {
+export function StampPad({
+  templates,
+  onStamp,
+  trajectory = [],
+  locationHint,
+}: StampPadProps) {
   const [selectedCategory, setSelectedCategory] = useState<
     RefreshCategory | "all"
   >("all");
-  const [baseHappiness, setBaseHappiness] = useState<HappinessLevel>(2);
-  const [dragState, setDragState] = useState<DragState | null>(null);
+  const [currentMood, setCurrentMood] = useState<MoodPoint>({
+    valence: 0,
+    arousal: 0,
+  });
   const [recentBurstId, setRecentBurstId] = useState<string | null>(null);
   const [quickLabel, setQuickLabel] = useState("");
   const [quickCategory, setQuickCategory] = useState<RefreshCategory>("calm");
   const [quickIcon, setQuickIcon] = useState<string>("✨");
-  const suppressNextClickRef = useRef(false);
+
+  const moodDesc = resolveMoodDescriptor(currentMood);
+  const currentLevel = happinessLevelFromMood(currentMood);
 
   const visibleTemplates =
     selectedCategory === "all"
       ? templates
       : templates.filter((tpl) => tpl.category === selectedCategory);
 
-  const triggerStamp = (
-    template: RefreshTemplate,
-    level: HappinessLevel
-  ): void => {
+  const triggerStamp = (template: RefreshTemplate): void => {
     onStamp({
       templateId: template.id,
       label: template.label,
       icon: template.icon,
       category: template.category,
-      happinessLevel: level,
+      happinessLevel: currentLevel,
+      mood: currentMood,
     });
     setRecentBurstId(template.id);
     window.setTimeout(() => {
       setRecentBurstId((prev) => (prev === template.id ? null : prev));
-    }, 520);
-  };
-
-  const handlePointerDown = (
-    template: RefreshTemplate,
-    event: ReactPointerEvent<HTMLButtonElement>
-  ) => {
-    if (event.button !== 0 && event.pointerType === "mouse") return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDragState({
-      templateId: template.id,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      baseLevel: baseHappiness,
-      currentLevel: baseHappiness,
-      moved: false,
-    });
-  };
-
-  const handlePointerMove = (
-    template: RefreshTemplate,
-    event: ReactPointerEvent<HTMLButtonElement>
-  ) => {
-    if (
-      !dragState ||
-      dragState.templateId !== template.id ||
-      dragState.pointerId !== event.pointerId
-    ) {
-      return;
-    }
-
-    const dx = event.clientX - dragState.startX;
-    const dy = event.clientY - dragState.startY;
-    const absX = Math.abs(dx);
-    const absY = Math.abs(dy);
-
-    // If user is scrolling vertically without horizontal slide, cancel drag gesture
-    if (!dragState.moved && absY > 24 && absY > absX) {
-      setDragState(null);
-      return;
-    }
-
-    if (absX >= SLIDE_ACTIVATE_PX || dragState.moved) {
-      const deltaSteps = Math.round(dx / SLIDE_STEP_PX);
-      const nextLevel = clampHappinessLevel(dragState.baseLevel + deltaSteps);
-      if (nextLevel !== dragState.currentLevel || !dragState.moved) {
-        setDragState({
-          ...dragState,
-          moved: true,
-          currentLevel: nextLevel,
-        });
-      }
-    }
-  };
-
-  const handlePointerUp = (
-    template: RefreshTemplate,
-    event: ReactPointerEvent<HTMLButtonElement>
-  ) => {
-    if (
-      !dragState ||
-      dragState.templateId !== template.id ||
-      dragState.pointerId !== event.pointerId
-    ) {
-      return;
-    }
-
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-
-    const chosenLevel = dragState.moved
-      ? dragState.currentLevel
-      : baseHappiness;
-    suppressNextClickRef.current = true;
-    setDragState(null);
-    triggerStamp(template, chosenLevel);
-  };
-
-  const handlePointerCancel = () => {
-    setDragState(null);
-  };
-
-  const handleButtonClick = (template: RefreshTemplate) => {
-    // Keyboard Enter/Space clicks pass through; pointer taps already stamped on pointerUp
-    if (suppressNextClickRef.current) {
-      suppressNextClickRef.current = false;
-      return;
-    }
-    triggerStamp(template, baseHappiness);
+    }, 480);
   };
 
   const handleQuickSubmit = (event: React.FormEvent) => {
@@ -180,61 +83,44 @@ export function StampPad({ templates, onStamp, locationHint }: StampPadProps) {
       label: trimmed,
       icon: quickIcon,
       category: quickCategory,
-      happinessLevel: baseHappiness,
+      happinessLevel: currentLevel,
+      mood: currentMood,
     });
     setQuickLabel("");
   };
 
-  const activePreviewPalette = getPastelPalette(
-    selectedCategory === "all" ? quickCategory : selectedCategory,
-    baseHappiness
-  );
-
   return (
-    <section className="stamp-pad" aria-label="リフレッシュスタンプパッド">
-      <div
-        className="happiness-bar card-soft"
-        style={paletteToCssVars(activePreviewPalette) as CSSProperties}
-      >
-        <div className="happiness-bar__header">
+    <section
+      className="stamp-pad"
+      aria-label="リフレッシュスタンプパッド"
+      style={moodToCssVars(moodDesc) as CSSProperties}
+    >
+      <div className="mood-card card-soft">
+        <div className="mood-card__header">
           <div>
-            <span className="eyebrow">いまの気分</span>
-            <strong className="happiness-bar__mood">
-              <span aria-hidden="true">{MOOD_ICONS[baseHappiness]}</span>{" "}
-              Lv.{baseHappiness} {HAPPINESS_LABELS[baseHappiness]}
+            <span className="eyebrow">いまの気分（2Dマップ）</span>
+            <strong className="mood-card__current">
+              <span aria-hidden="true">{moodDesc.icon}</span> {moodDesc.label}
             </strong>
           </div>
-          <span className="happiness-bar__hint">
-            もやもや〜とびきりまでそのまま記録・左右スライドで調整
+          <span
+            className="mood-current-pill"
+            style={{
+              backgroundColor: moodDesc.surface,
+              borderColor: moodDesc.border,
+              color: moodDesc.text,
+            }}
+          >
+            このまま下のスタンプを押せます
           </span>
         </div>
 
-        <div className="happiness-pills" role="group" aria-label="いまの気分を選択">
-          {HAPPINESS_LEVELS.map((level) => {
-            const p = getPastelPalette(
-              selectedCategory === "all" ? "calm" : selectedCategory,
-              level
-            );
-            const active = baseHappiness === level;
-            return (
-              <button
-                key={level}
-                type="button"
-                className={`happiness-pill ${active ? "is-active" : ""}`}
-                aria-pressed={active}
-                onClick={() => setBaseHappiness(level)}
-                style={paletteToCssVars(p) as CSSProperties}
-              >
-                <span className="happiness-pill__num">
-                  <span aria-hidden="true">{MOOD_ICONS[level]}</span> {level}
-                </span>
-                <span className="happiness-pill__label">
-                  {HAPPINESS_LABELS[level]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <MoodMap2D
+          value={currentMood}
+          onChange={setCurrentMood}
+          trajectory={trajectory}
+          ariaLabel="いまの気分を選ぶ2Dマップ"
+        />
 
         {locationHint && (
           <p className="location-hint-pill">
@@ -255,7 +141,6 @@ export function StampPad({ templates, onStamp, locationHint }: StampPadProps) {
         {REFRESH_CATEGORIES.map((cat) => {
           const theme = CATEGORY_THEMES[cat];
           const isSelected = selectedCategory === cat;
-          const p = getPastelPalette(cat, 3);
           return (
             <button
               key={cat}
@@ -263,13 +148,7 @@ export function StampPad({ templates, onStamp, locationHint }: StampPadProps) {
               className={`filter-chip ${isSelected ? "is-active" : ""}`}
               aria-pressed={isSelected}
               onClick={() => setSelectedCategory(cat)}
-              style={paletteToCssVars(p) as CSSProperties}
             >
-              <span
-                className="filter-chip__dot"
-                style={{ backgroundColor: theme.accentHex }}
-                aria-hidden="true"
-              />
               {theme.shortName}
             </button>
           );
@@ -278,11 +157,6 @@ export function StampPad({ templates, onStamp, locationHint }: StampPadProps) {
 
       <div className="stamp-grid">
         {visibleTemplates.map((template) => {
-          const isDraggingThis = dragState?.templateId === template.id;
-          const displayLevel = isDraggingThis
-            ? dragState.currentLevel
-            : baseHappiness;
-          const palette = getPastelPalette(template.category, displayLevel);
           const theme = CATEGORY_THEMES[template.category];
           const isBurst = recentBurstId === template.id;
 
@@ -290,36 +164,15 @@ export function StampPad({ templates, onStamp, locationHint }: StampPadProps) {
             <button
               key={template.id}
               type="button"
-              className={`stamp-tile ${isDraggingThis ? "is-sliding" : ""} ${
-                isBurst ? "is-stamped" : ""
-              }`}
-              style={paletteToCssVars(palette) as CSSProperties}
-              onPointerDown={(e) => handlePointerDown(template, e)}
-              onPointerMove={(e) => handlePointerMove(template, e)}
-              onPointerUp={(e) => handlePointerUp(template, e)}
-              onPointerCancel={handlePointerCancel}
-              onClick={() => handleButtonClick(template)}
-              aria-label={`${template.label}（${theme.shortName}・幸せ度${displayLevel} ${palette.moodLabel}）をスタンプ`}
+              className={`stamp-tile ${isBurst ? "is-stamped" : ""}`}
+              onClick={() => triggerStamp(template)}
+              aria-label={`${template.label}（${theme.shortName}・気分：${moodDesc.label}）をスタンプ`}
             >
-              {isDraggingThis && (
-                <span className="stamp-slide-badge" role="status" aria-live="polite">
-                  Lv.{displayLevel} {palette.moodLabel}
-                  <span className="slide-dots" aria-hidden="true">
-                    {"●".repeat(displayLevel)}
-                    {"○".repeat(5 - displayLevel)}
-                  </span>
-                </span>
-              )}
-
               <span className="stamp-tile__icon" aria-hidden="true">
                 {template.icon}
               </span>
               <span className="stamp-tile__label">{template.label}</span>
-              <span className="stamp-tile__meta">
-                <span>{theme.shortName}</span>
-                <span aria-hidden="true">·</span>
-                <span>Lv.{displayLevel}</span>
-              </span>
+              <span className="stamp-tile__meta">{theme.shortName}</span>
             </button>
           );
         })}
@@ -368,7 +221,7 @@ export function StampPad({ templates, onStamp, locationHint }: StampPadProps) {
             className="soft-input"
             value={quickLabel}
             onChange={(e) => setQuickLabel(e.target.value)}
-            placeholder="例：夕焼けがきれいだった、パン屋を見つけた…"
+            placeholder="例：少し風が気持ちよかった、頭が重いから外に出た…"
             maxLength={48}
           />
 

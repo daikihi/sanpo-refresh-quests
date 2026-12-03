@@ -8,6 +8,27 @@ export type RefreshCategory =
 
 export type HappinessLevel = 1 | 2 | 3 | 4 | 5;
 
+export type MoodZone = "irritated" | "gloomy" | "neutral" | "calm" | "bright";
+
+export interface MoodPoint {
+  /** -1 (heavy / negative) to +1 (refreshed / positive) */
+  valence: number;
+  /** -1 (quiet / low energy) to +1 (activated / high energy) */
+  arousal: number;
+}
+
+export interface MoodDescriptor {
+  zone: MoodZone;
+  label: string;
+  shortLabel: string;
+  icon: string;
+  surface: string;
+  accent: string;
+  border: string;
+  text: string;
+  gradient: string;
+}
+
 export type TemplatePackId = "core" | "morning" | "cafe" | "nature" | "city";
 
 export type OptionalPackId = Exclude<TemplatePackId, "core">;
@@ -42,6 +63,7 @@ export interface RefreshEvent {
   icon: string;
   category: RefreshCategory;
   happinessLevel: HappinessLevel;
+  mood: MoodPoint | null;
   timestamp: string;
   memo: string | null;
   isSpecial: boolean;
@@ -134,32 +156,32 @@ export const CATEGORY_THEMES: Record<RefreshCategory, CategoryTheme> = {
     shortName: "自然",
     description: "風や木漏れ日、季節の草花にふれるひととき",
     hue: 152,
-    secondaryHue: 174,
-    baseHex: "#d9f3e6",
-    accentHex: "#48a982",
-    inkHex: "#1d3d31",
+    secondaryHue: 164,
+    baseHex: "#e8f1ec",
+    accentHex: "#5d8c75",
+    inkHex: "#24362d",
   },
   cafe: {
     category: "cafe",
     name: "カフェ・おやつ",
     shortName: "カフェ",
     description: "コーヒーや甘いもの、おいしい香りのごほうび",
-    hue: 26,
-    secondaryHue: 42,
-    baseHex: "#fce6d4",
-    accentHex: "#e08754",
-    inkHex: "#4a2b1a",
+    hue: 28,
+    secondaryHue: 36,
+    baseHex: "#f4ebe1",
+    accentHex: "#b5835a",
+    inkHex: "#3d2c20",
   },
   discovery: {
     category: "discovery",
     name: "発見・寄り道",
     shortName: "発見",
     description: "路地裏や小さな雑貨、新しい景色との出会い",
-    hue: 268,
-    secondaryHue: 292,
-    baseHex: "#e9e0fb",
-    accentHex: "#8d72d6",
-    inkHex: "#31244f",
+    hue: 256,
+    secondaryHue: 268,
+    baseHex: "#eeebf5",
+    accentHex: "#7e72a6",
+    inkHex: "#2e293d",
   },
   movement: {
     category: "movement",
@@ -167,32 +189,32 @@ export const CATEGORY_THEMES: Record<RefreshCategory, CategoryTheme> = {
     shortName: "からだ",
     description: "軽やかな足どりやストレッチ、気持ちいい深呼吸",
     hue: 204,
-    secondaryHue: 188,
-    baseHex: "#d9eefc",
-    accentHex: "#4c96cc",
-    inkHex: "#1b364d",
+    secondaryHue: 194,
+    baseHex: "#e7eff4",
+    accentHex: "#5f85a0",
+    inkHex: "#22323e",
   },
   connection: {
     category: "connection",
     name: "ひと・どうぶつ",
     shortName: "ふれあい",
     description: "あいさつや猫との遭遇、心があたたまる瞬間",
-    hue: 344,
-    secondaryHue: 12,
-    baseHex: "#fcdce6",
-    accentHex: "#d96c8e",
-    inkHex: "#4d2030",
+    hue: 350,
+    secondaryHue: 8,
+    baseHex: "#f4e9ec",
+    accentHex: "#b27683",
+    inkHex: "#3e272c",
   },
   calm: {
     category: "calm",
     name: "ひと息・余白",
     shortName: "ひと息",
     description: "ベンチでぼーっとしたり、音楽と静けさを味わう時間",
-    hue: 46,
-    secondaryHue: 32,
-    baseHex: "#fbf1cc",
-    accentHex: "#c99a38",
-    inkHex: "#423415",
+    hue: 42,
+    secondaryHue: 34,
+    baseHex: "#f3efe2",
+    accentHex: "#a39062",
+    inkHex: "#383121",
   },
 };
 

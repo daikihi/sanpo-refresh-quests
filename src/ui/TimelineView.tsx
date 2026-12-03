@@ -5,17 +5,21 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { getPastelPalette, paletteToCssVars } from "../domain/palette";
+import {
+  happinessLevelFromMood,
+  moodFromHappinessLevel,
+  moodToCssVars,
+  resolveMoodDescriptor,
+} from "../domain/palette";
 import {
   CATEGORY_THEMES,
-  HAPPINESS_LABELS,
-  MOOD_ICONS,
   REFRESH_CATEGORIES,
-  type HappinessLevel,
+  type MoodPoint,
   type RefreshCategory,
   type RefreshEvent,
 } from "../domain/types";
 import type { UpdateEventPatch } from "../storage/localStore";
+import { MoodMap2D } from "./MoodMap2D";
 
 interface TimelineViewProps {
   events: RefreshEvent[];
@@ -26,8 +30,6 @@ interface TimelineViewProps {
   onSetHighlight?: (eventId: string | null) => void;
   onJumpToStamp?: () => void;
 }
-
-const HAPPINESS_LEVELS: readonly HappinessLevel[] = [1, 2, 3, 4, 5];
 
 function formatTime(iso: string): string {
   const date = new Date(iso);
@@ -66,7 +68,10 @@ export function TimelineView({
   const [draftLabel, setDraftLabel] = useState("");
   const [draftIcon, setDraftIcon] = useState("✨");
   const [draftCategory, setDraftCategory] = useState<RefreshCategory>("calm");
-  const [draftHappiness, setDraftHappiness] = useState<HappinessLevel>(3);
+  const [draftMood, setDraftMood] = useState<MoodPoint>({
+    valence: 0,
+    arousal: 0,
+  });
   const [draftTime, setDraftTime] = useState("12:00");
   const [draftMemo, setDraftMemo] = useState("");
   const [draftIsSpecial, setDraftIsSpecial] = useState(false);
@@ -134,7 +139,7 @@ export function TimelineView({
     setDraftLabel(event.label);
     setDraftIcon(event.icon);
     setDraftCategory(event.category);
-    setDraftHappiness(event.happinessLevel);
+    setDraftMood(event.mood ?? moodFromHappinessLevel(event.happinessLevel));
     setDraftTime(formatTime(event.timestamp));
     setDraftMemo(event.memo ?? "");
     setDraftIsSpecial(event.isSpecial);
@@ -160,7 +165,8 @@ export function TimelineView({
       label: draftLabel.trim() || editingEvent.label,
       icon: draftIcon.trim() || editingEvent.icon,
       category: draftCategory,
-      happinessLevel: draftHappiness,
+      mood: draftMood,
+      happinessLevel: happinessLevelFromMood(draftMood),
       timestamp: updateIsoTime(editingEvent.timestamp, draftTime),
       memo: draftMemo.trim() || null,
       isSpecial,
@@ -179,13 +185,23 @@ export function TimelineView({
     dialogRef.current?.close("delete");
   };
 
-  const draftPalette = getPastelPalette(draftCategory, draftHappiness);
+  const draftMoodDesc = resolveMoodDescriptor(draftMood);
   const firstEvent = events[0] ?? null;
   const lastEvent = events[events.length - 1] ?? null;
-  const moodDelta =
-    firstEvent && lastEvent
-      ? lastEvent.happinessLevel - firstEvent.happinessLevel
-      : 0;
+  const firstDesc = firstEvent
+    ? resolveMoodDescriptor(firstEvent.mood, firstEvent.happinessLevel)
+    : null;
+  const lastDesc = lastEvent
+    ? resolveMoodDescriptor(lastEvent.mood, lastEvent.happinessLevel)
+    : null;
+
+  const trajectoryNodes = events.map((evt) => ({
+    id: evt.id,
+    label: evt.label,
+    icon: evt.icon,
+    mood: evt.mood ?? moodFromHappinessLevel(evt.happinessLevel),
+    timeLabel: formatTime(evt.timestamp),
+  }));
 
   return (
     <section className="timeline-section" aria-label="1日の縦型タイムライン">
@@ -197,44 +213,25 @@ export function TimelineView({
         <span className="count-pill">{events.length} 件のきろく</span>
       </div>
 
-      {events.length >= 2 && firstEvent && lastEvent && (
-        <div className="mood-journey-strip card-soft" aria-label="気分のうつりかわり">
+      {events.length >= 2 && firstDesc && lastDesc && (
+        <div
+          className="mood-journey-strip card-soft"
+          aria-label="気分の2D移動軌跡"
+        >
           <div className="mood-journey-strip__head">
-            <span className="eyebrow">気分のうつりかわり</span>
-            <span className={`mood-delta-pill ${moodDelta > 0 ? "is-up" : ""}`}>
-              {MOOD_ICONS[firstEvent.happinessLevel]}{" "}
-              {HAPPINESS_LABELS[firstEvent.happinessLevel]} →{" "}
-              {MOOD_ICONS[lastEvent.happinessLevel]}{" "}
-              {HAPPINESS_LABELS[lastEvent.happinessLevel]}
-              {moodDelta !== 0 &&
-                ` (${moodDelta > 0 ? `+${moodDelta}` : moodDelta})`}
+            <span className="eyebrow">気分のうつりかわり（2D軌跡）</span>
+            <span className="mood-delta-pill">
+              {firstDesc.icon} {firstDesc.shortLabel} → {lastDesc.icon}{" "}
+              {lastDesc.shortLabel}
             </span>
           </div>
-          <div className="mood-step-track">
-            {events.map((evt) => {
-              const p = getPastelPalette(evt.category, evt.happinessLevel);
-              return (
-                <div key={evt.id} className="mood-step-node">
-                  <div className="mood-step-bar-wrap">
-                    <span
-                      className="mood-step-dot"
-                      style={{
-                        bottom: `${(evt.happinessLevel - 1) * 22}%`,
-                        background: p.gradient,
-                        borderColor: p.accent,
-                      }}
-                      title={`${formatTime(evt.timestamp)} ${evt.label} (Lv.${evt.happinessLevel} ${p.moodLabel})`}
-                    >
-                      {MOOD_ICONS[evt.happinessLevel]}
-                    </span>
-                  </div>
-                  <span className="mood-step-time">
-                    {formatTime(evt.timestamp)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          <MoodMap2D
+            trajectory={trajectoryNodes}
+            readOnly
+            compact
+            showPresets={false}
+            ariaLabel="タイムラインの気分移動軌跡"
+          />
         </div>
       )}
 
@@ -245,7 +242,7 @@ export function TimelineView({
           </div>
           <p className="empty-state__title">まだスタンプがありません</p>
           <p className="empty-state__desc">
-            ちょっとした深呼吸や空の色、おいしい一杯をワンタップで残してみましょう。
+            憂鬱な気分やもやもやの始まりも、ちょっとした深呼吸や空の色も、そのまま残せます。
           </p>
           {onJumpToStamp && (
             <button
@@ -260,8 +257,8 @@ export function TimelineView({
       ) : (
         <ol className="timeline-list">
           {events.map((event) => {
-            const palette = getPastelPalette(
-              event.category,
+            const moodDesc = resolveMoodDescriptor(
+              event.mood,
               event.happinessLevel
             );
             const theme = CATEGORY_THEMES[event.category];
@@ -273,10 +270,12 @@ export function TimelineView({
                 className={`timeline-item ${event.isSpecial ? "is-special" : ""} ${
                   isHighlight ? "is-highlight" : ""
                 }`}
-                style={paletteToCssVars(palette) as CSSProperties}
+                style={moodToCssVars(moodDesc) as CSSProperties}
               >
                 <div className="timeline-rail" aria-hidden="true">
-                  <span className="timeline-time">{formatTime(event.timestamp)}</span>
+                  <span className="timeline-time">
+                    {formatTime(event.timestamp)}
+                  </span>
                   <span className="timeline-node">
                     <span>{event.icon}</span>
                   </span>
@@ -287,13 +286,11 @@ export function TimelineView({
                     <div className="timeline-card__title-wrap">
                       <h3 className="timeline-card__title">{event.label}</h3>
                       <div className="timeline-badges">
-                        <span className="badge-category">{theme.shortName}</span>
-                        <span className="badge-level">
-                          <span aria-hidden="true">
-                            {MOOD_ICONS[event.happinessLevel]}
-                          </span>{" "}
-                          Lv.{event.happinessLevel} {palette.moodLabel}
+                        <span className="badge-mood">
+                          <span aria-hidden="true">{moodDesc.icon}</span>{" "}
+                          {moodDesc.label}
                         </span>
+                        <span className="badge-category">{theme.shortName}</span>
                         {event.isSpecial && (
                           <span className="badge-special">
                             <span aria-hidden="true">★</span>{" "}
@@ -302,7 +299,7 @@ export function TimelineView({
                         )}
                         {isHighlight && (
                           <span className="badge-highlight">
-                            <span aria-hidden="true">👑</span> 今日のハイライト
+                            <span aria-hidden="true">👑</span> ハイライト
                           </span>
                         )}
                       </div>
@@ -383,7 +380,7 @@ export function TimelineView({
           <form
             className="dialog-body"
             onSubmit={handleSave}
-            style={paletteToCssVars(draftPalette) as CSSProperties}
+            style={moodToCssVars(draftMoodDesc) as CSSProperties}
           >
             <div className="dialog-header">
               <h1 id={titleId} className="dialog-title">
@@ -404,7 +401,7 @@ export function TimelineView({
                 {draftIcon} {draftLabel || "きろく"}
               </strong>
               <span>
-                Lv.{draftHappiness} {draftPalette.moodLabel}
+                {draftMoodDesc.icon} {draftMoodDesc.label}
               </span>
             </div>
 
@@ -464,32 +461,13 @@ export function TimelineView({
             </div>
 
             <div className="field-group">
-              <span>いまの気分（1〜5）</span>
-              <div className="happiness-pills">
-                {HAPPINESS_LEVELS.map((level) => {
-                  const p = getPastelPalette(draftCategory, level);
-                  return (
-                    <button
-                      key={level}
-                      type="button"
-                      className={`happiness-pill ${
-                        draftHappiness === level ? "is-active" : ""
-                      }`}
-                      aria-pressed={draftHappiness === level}
-                      style={paletteToCssVars(p) as CSSProperties}
-                      onClick={() => setDraftHappiness(level)}
-                    >
-                      <span className="happiness-pill__num">
-                        <span aria-hidden="true">{MOOD_ICONS[level]}</span>{" "}
-                        {level}
-                      </span>
-                      <span className="happiness-pill__label">
-                        {HAPPINESS_LABELS[level]}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <span>そのときの気分（2Dマップ）</span>
+              <MoodMap2D
+                value={draftMood}
+                onChange={setDraftMood}
+                compact
+                ariaLabel="イベントの気分を選ぶ2Dマップ"
+              />
             </div>
 
             <label className="field-group">

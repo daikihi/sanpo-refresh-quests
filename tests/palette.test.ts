@@ -3,7 +3,10 @@ import templatesData from "../src/data/templates.json";
 import {
   buildDayRibbonGradient,
   getPastelPalette,
+  happinessLevelFromMood,
+  moodFromHappinessLevel,
   paletteToCssVars,
+  resolveMoodDescriptor,
 } from "../src/domain/palette";
 import {
   OPTIONAL_PACK_IDS,
@@ -68,6 +71,29 @@ describe("pastel palette mapper", () => {
     expect(multiRibbon).toContain("0%");
     expect(multiRibbon).toContain("50%");
     expect(multiRibbon).toContain("100%");
+  });
+
+  it("maps 2D mood points to distinct zones (irritated, gloomy, neutral, calm, bright)", () => {
+    expect(resolveMoodDescriptor({ valence: -0.7, arousal: 0.7 }).zone).toBe(
+      "irritated"
+    );
+    expect(resolveMoodDescriptor({ valence: -0.7, arousal: -0.6 }).zone).toBe(
+      "gloomy"
+    );
+    expect(resolveMoodDescriptor({ valence: 0, arousal: 0 }).zone).toBe(
+      "neutral"
+    );
+    expect(resolveMoodDescriptor({ valence: 0.6, arousal: -0.5 }).zone).toBe(
+      "calm"
+    );
+    expect(resolveMoodDescriptor({ valence: 0.8, arousal: 0.7 }).zone).toBe(
+      "bright"
+    );
+
+    expect(happinessLevelFromMood({ valence: -0.8, arousal: 0.5 })).toBe(1);
+    expect(happinessLevelFromMood({ valence: 0, arousal: 0 })).toBe(2);
+    expect(happinessLevelFromMood({ valence: 0.85, arousal: 0.6 })).toBe(5);
+    expect(moodFromHappinessLevel(2)).toEqual({ valence: 0, arousal: 0 });
   });
 });
 
