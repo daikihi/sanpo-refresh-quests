@@ -97,15 +97,21 @@ describe("localStore persistence, mutations, and migration", () => {
     let state = createInitialState();
     const initialActive = getActiveTemplates(state.settings);
     expect(initialActive.some((t) => t.packId === "core")).toBe(true);
+    expect(initialActive.some((t) => t.packId === "escape")).toBe(true);
+    expect(initialActive.some((t) => t.packId === "home")).toBe(true);
     expect(initialActive.some((t) => t.packId === "city")).toBe(false);
 
-    // Enable city pack, disable morning pack
+    // Enable city pack, disable morning, escape & home packs
     state = togglePackEnabled(state, "city", true);
     state = togglePackEnabled(state, "morning", false);
+    state = togglePackEnabled(state, "escape", false);
+    state = togglePackEnabled(state, "home", false);
 
     const toggledActive = getActiveTemplates(state.settings);
     expect(toggledActive.some((t) => t.packId === "city")).toBe(true);
     expect(toggledActive.some((t) => t.packId === "morning")).toBe(false);
+    expect(toggledActive.some((t) => t.packId === "escape")).toBe(false);
+    expect(toggledActive.some((t) => t.packId === "home")).toBe(false);
 
     // Add and remove custom template
     const added = addCustomTemplate(state, {
@@ -185,6 +191,8 @@ describe("localStore persistence, mutations, and migration", () => {
 
     expect(migrated.settings.enabledPacks.city).toBe(true);
     expect(migrated.settings.enabledPacks.morning).toBe(true);
+    expect(migrated.settings.enabledPacks.escape).toBe(true);
+    expect(migrated.settings.enabledPacks.home).toBe(true);
     expect(migrated.settings.customTemplates).toHaveLength(1);
 
     // Corrupted JSON falls back cleanly to initial state

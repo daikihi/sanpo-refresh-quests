@@ -98,17 +98,18 @@ export function App() {
   };
 
   const handleStamp = (payload: StampPayload, location?: GeoPoint | null) => {
-    const result = addEventToSession(state, selectedDate, {
-      templateId: payload.templateId,
-      label: payload.label,
-      icon: payload.icon,
-      category: payload.category,
-      happinessLevel: payload.happinessLevel,
-      mood: payload.mood,
-      memo: payload.memo ?? null,
-      location: location ?? null,
-    });
-    setState(result.state);
+    setState((prev) =>
+      addEventToSession(prev, selectedDate, {
+        templateId: payload.templateId,
+        label: payload.label,
+        icon: payload.icon,
+        category: payload.category,
+        happinessLevel: payload.happinessLevel,
+        mood: payload.mood,
+        memo: payload.memo ?? null,
+        location: location ?? null,
+      }).state
+    );
     const moodDesc = resolveMoodDescriptor(payload.mood, payload.happinessLevel);
     showToast(
       `${payload.icon} 「${payload.label}」（${moodDesc.icon} ${moodDesc.shortLabel}）をきろく`,
@@ -136,9 +137,15 @@ export function App() {
     setState((prev) => togglePackEnabled(prev, packId));
   };
 
-  const handleAddCustomTemplate = (input: AddCustomTemplateInput) => {
+  const handleAddCustomTemplate = (
+    input: AddCustomTemplateInput,
+    toastMessage?: string
+  ) => {
     setState((prev) => addCustomTemplate(prev, input).state);
-    showToast(`🌸 「${input.label}」をマイスタンプに追加しました`, "#e6f0ea");
+    showToast(
+      toastMessage ?? `${input.icon} 「${input.label}」をマイスタンプに追加しました`,
+      "#e6f0ea"
+    );
   };
 
   const handleDeleteCustomTemplate = (templateId: string) => {
@@ -231,6 +238,12 @@ export function App() {
               templates={activeTemplates}
               trajectory={trajectory}
               onStamp={handleStamp}
+              onAddCustomTemplate={(input) =>
+                handleAddCustomTemplate(
+                  input,
+                  `${input.icon} 「${input.label}」を記録＆マイリフレッシュに残しました`
+                )
+              }
             />
             {session.events.length > 0 && (
               <div className="mini-recent card-soft">

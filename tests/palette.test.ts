@@ -98,8 +98,8 @@ describe("pastel palette mapper", () => {
 });
 
 describe("core & pack templates data", () => {
-  it("contains 6-7 core templates and 4 standard packs with valid categories", () => {
-    expect(templatesData.packs).toHaveLength(4);
+  it("contains 6-7 core templates, 6 standard packs (including escape & home), and valid scoped hints", () => {
+    expect(templatesData.packs).toHaveLength(6);
     const packIds = templatesData.packs.map((p) => p.id);
     for (const expectedId of OPTIONAL_PACK_IDS) {
       expect(packIds).toContain(expectedId);
@@ -111,10 +111,31 @@ describe("core & pack templates data", () => {
     expect(coreTemplates.length).toBeGreaterThanOrEqual(6);
     expect(coreTemplates.length).toBeLessThanOrEqual(7);
 
+    const escapeTemplates = templatesData.templates.filter(
+      (t) => t.packId === "escape"
+    );
+    expect(escapeTemplates.length).toBeGreaterThanOrEqual(4);
+
+    const homeTemplates = templatesData.templates.filter(
+      (t) => t.packId === "home"
+    );
+    expect(homeTemplates.length).toBeGreaterThanOrEqual(6);
+
     for (const tpl of templatesData.templates) {
       expect(isRefreshCategory(tpl.category)).toBe(true);
       expect(tpl.defaultHappiness).toBeGreaterThanOrEqual(1);
       expect(tpl.defaultHappiness).toBeLessThanOrEqual(5);
+    }
+
+    expect(templatesData.hints.length).toBeGreaterThanOrEqual(8);
+    expect(templatesData.hints.some((h) => h.scope === "escape")).toBe(true);
+    expect(templatesData.hints.some((h) => h.scope === "home")).toBe(true);
+    for (const hint of templatesData.hints) {
+      expect(hint.label.trim().length).toBeGreaterThan(0);
+      expect(hint.prompt.trim().length).toBeGreaterThan(0);
+      expect(hint.icon.trim().length).toBeGreaterThan(0);
+      expect(["escape", "home"]).toContain(hint.scope);
+      expect(isRefreshCategory(hint.category)).toBe(true);
     }
   });
 });

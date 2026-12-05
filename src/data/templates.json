@@ -1,6 +1,18 @@
 {
   "packs": [
     {
+      "id": "escape",
+      "name": "プチ家出・外気浴パック",
+      "description": "自販機や5分の外気浴、公園やカフェなどへの小さな脱出パック",
+      "icon": "🎒"
+    },
+    {
+      "id": "home",
+      "name": "おうち・まったりパック",
+      "description": "トーストや淹れたての一杯、晩ごはん・晩酌、部屋のくつろぎパック",
+      "icon": "🏡"
+    },
+    {
       "id": "morning",
       "name": "朝さんぽパック",
       "description": "朝日やパンの香りなど、朝の気持ちよさを集めるパック",
@@ -23,6 +35,104 @@
       "name": "まち歩き＆発見パック",
       "description": "路地裏や本屋さん、街角の小さなときめきパック",
       "icon": "🏙️"
+    }
+  ],
+  "hints": [
+    {
+      "id": "hint-vending-konbini",
+      "label": "自販機・コンビニへふらっと",
+      "prompt": "温かい飲み物やアイス・おやつを1つ買いに、近くの自販機やコンビニまでふらっと出てみる",
+      "icon": "🥤",
+      "category": "cafe",
+      "scope": "escape"
+    },
+    {
+      "id": "hint-home-rich-toast",
+      "label": "ぷちリッチなトースト",
+      "prompt": "バターやジャム、卵やちょっと良いパンで、ぷちリッチなトーストや朝ごはんを味わってみる",
+      "icon": "🍞",
+      "category": "cafe",
+      "scope": "home"
+    },
+    {
+      "id": "hint-five-min-air",
+      "label": "5分だけ外の風にあたる",
+      "prompt": "ベランダや玄関先、近所の道で靴を履いて5分だけ外の風にあたってみる",
+      "icon": "🍃",
+      "category": "movement",
+      "scope": "escape"
+    },
+    {
+      "id": "hint-home-fresh-air",
+      "label": "窓を開けて空気入れ替え",
+      "prompt": "窓を開けて新鮮な空気を入れたり、部屋をちょっとだけ片付けてスッキリさせてみる",
+      "icon": "🫧",
+      "category": "movement",
+      "scope": "home"
+    },
+    {
+      "id": "hint-corner-uturn",
+      "label": "いつもの角までUターン散歩",
+      "prompt": "遠くまで行かなくてOK。いつもの角まで歩いてUターンして戻るだけでも気分転換に",
+      "icon": "👟",
+      "category": "movement",
+      "scope": "escape"
+    },
+    {
+      "id": "hint-home-evening-drink",
+      "label": "今晩のお酒が美味かった",
+      "prompt": "お気に入りの器やちょっとしたおつまみと合わせて、今晩の晩ごはんやお酒をじっくり味わってみる",
+      "icon": "🍷",
+      "category": "cafe",
+      "scope": "home"
+    },
+    {
+      "id": "hint-park-refuge",
+      "label": "公園・水辺へちょっと避難",
+      "prompt": "近くの公園やベンチ、水辺へちょっと脱出して、空や木を見て5分ぼーっとしてみる",
+      "icon": "🌳",
+      "category": "nature",
+      "scope": "escape"
+    },
+    {
+      "id": "hint-home-easy-meal",
+      "label": "作らず気楽にホッとした",
+      "prompt": "今日は作るのをお休みして、買ってきたものやデリバリーで気楽に済ませてホッとしてみる",
+      "icon": "🍱",
+      "category": "calm",
+      "scope": "home"
+    },
+    {
+      "id": "hint-quiet-path",
+      "label": "静かな道へふらっと抜ける",
+      "prompt": "家の空気から少し離れて、誰もいない静かな道へふらっと抜けて深呼吸してみる",
+      "icon": "🌤️",
+      "category": "calm",
+      "scope": "escape"
+    },
+    {
+      "id": "hint-home-cozy-relax",
+      "label": "音・照明・香りでくつろぐ",
+      "prompt": "照明を少し落として、好きな音楽・ラジオやブランケット、香りものでのんびりしてみる",
+      "icon": "🕯️",
+      "category": "calm",
+      "scope": "home"
+    },
+    {
+      "id": "hint-third-place",
+      "label": "図書館・カフェ・銭湯へ避難",
+      "prompt": "家から離れて1時間だけ、図書館・本屋・カフェ・銭湯など別の空間に身を置いてみる",
+      "icon": "♨️",
+      "category": "calm",
+      "scope": "escape"
+    },
+    {
+      "id": "hint-home-phone-rest",
+      "label": "スマホを置いてひと休み",
+      "prompt": "少しだけスマホを置いて、ぼーっと深呼吸したり、いつもより早く布団に入ってみる",
+      "icon": "🛏️",
+      "category": "calm",
+      "scope": "home"
     }
   ],
   "templates": [
@@ -80,6 +190,104 @@
       "icon": "🐾",
       "category": "connection",
       "packId": "core",
+      "defaultHappiness": 4
+    },
+
+    {
+      "id": "escape-vending-konbini",
+      "label": "自販機・コンビニへふらっと",
+      "icon": "🥤",
+      "category": "cafe",
+      "packId": "escape",
+      "defaultHappiness": 3
+    },
+    {
+      "id": "escape-five-min-air",
+      "label": "5分だけ外の風にあたる",
+      "icon": "🍃",
+      "category": "movement",
+      "packId": "escape",
+      "defaultHappiness": 2
+    },
+    {
+      "id": "escape-corner-uturn",
+      "label": "いつもの角までUターン散歩",
+      "icon": "👟",
+      "category": "movement",
+      "packId": "escape",
+      "defaultHappiness": 2
+    },
+    {
+      "id": "escape-park-refuge",
+      "label": "公園・水辺へちょっと避難",
+      "icon": "🌳",
+      "category": "nature",
+      "packId": "escape",
+      "defaultHappiness": 3
+    },
+    {
+      "id": "escape-third-place",
+      "label": "図書館・カフェ・銭湯へ避難",
+      "icon": "♨️",
+      "category": "calm",
+      "packId": "escape",
+      "defaultHappiness": 4
+    },
+
+    {
+      "id": "home-rich-toast",
+      "label": "ぷちリッチなトースト",
+      "icon": "🍞",
+      "category": "cafe",
+      "packId": "home",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "home-brew-cup",
+      "label": "おうちで丁寧に一杯淹れた",
+      "icon": "🫖",
+      "category": "cafe",
+      "packId": "home",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "home-good-dinner",
+      "label": "いい感じの晩ごはん",
+      "icon": "🍳",
+      "category": "cafe",
+      "packId": "home",
+      "defaultHappiness": 4
+    },
+    {
+      "id": "home-evening-drink",
+      "label": "今晩のお酒が美味かった",
+      "icon": "🍷",
+      "category": "cafe",
+      "packId": "home",
+      "defaultHappiness": 5
+    },
+    {
+      "id": "home-easy-meal",
+      "label": "作らず気楽にホッとした",
+      "icon": "🍱",
+      "category": "calm",
+      "packId": "home",
+      "defaultHappiness": 3
+    },
+    {
+      "id": "home-fresh-air",
+      "label": "窓を開けて空気入れ替え",
+      "icon": "🫧",
+      "category": "movement",
+      "packId": "home",
+      "defaultHappiness": 3
+    },
+    {
+      "id": "home-cozy-relax",
+      "label": "音・照明・香りでくつろぐ",
+      "icon": "🕯️",
+      "category": "calm",
+      "packId": "home",
       "defaultHappiness": 4
     },
 

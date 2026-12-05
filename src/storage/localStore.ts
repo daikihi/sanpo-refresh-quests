@@ -17,6 +17,7 @@ import {
   type RefreshCategory,
   type RefreshDaySession,
   type RefreshEvent,
+  type RefreshHint,
   type RefreshTemplate,
   type StoreSettings,
   type TemplatePackMeta,
@@ -30,6 +31,9 @@ export const TEMPLATE_PACKS: readonly TemplatePackMeta[] =
 
 export const BUILTIN_TEMPLATES: readonly RefreshTemplate[] =
   templatesJson.templates as RefreshTemplate[];
+
+export const ESCAPE_HINTS: readonly RefreshHint[] =
+  templatesJson.hints as RefreshHint[];
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -92,6 +96,8 @@ export function createId(prefix: string): string {
 export function createDefaultSettings(): StoreSettings {
   return {
     enabledPacks: {
+      escape: true,
+      home: true,
       morning: true,
       cafe: true,
       nature: true,

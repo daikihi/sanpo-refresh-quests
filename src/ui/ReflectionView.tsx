@@ -40,7 +40,7 @@ interface ReflectionViewProps {
   onImportState: (nextState: PersistedState) => void;
 }
 
-const CUSTOM_ICONS = ["🌸", "🍵", "📚", "🐾", "🌇", "🚲", "🎵", "🍦"] as const;
+const CUSTOM_ICONS = ["🌸", "🎒", "🏡", "🍞", "🍷", "🍵", "🕯️", "♨️"] as const;
 
 export function ReflectionView({
   state,
@@ -410,7 +410,7 @@ export function ReflectionView({
       <div className="card-soft">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">定番4パックのカスタマイズ</span>
+            <span className="eyebrow">定番パックのカスタマイズ</span>
             <h2>スタンプパック設定</h2>
           </div>
         </div>
@@ -492,7 +492,7 @@ export function ReflectionView({
                 className="soft-input"
                 value={customLabel}
                 onChange={(e) => setCustomLabel(e.target.value)}
-                placeholder="例：お気に入りの神社におまいり"
+                placeholder="例：今日はちょっと家出してきた！、お気に入りの器で晩酌"
                 maxLength={32}
                 required
               />

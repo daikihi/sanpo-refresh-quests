@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import {
   happinessLevelFromMood,
   moodToCssVars,
@@ -10,8 +10,14 @@ import {
   type HappinessLevel,
   type MoodPoint,
   type RefreshCategory,
+  type RefreshHint,
+  type RefreshHintScope,
   type RefreshTemplate,
 } from "../domain/types";
+import {
+  ESCAPE_HINTS,
+  type AddCustomTemplateInput,
+} from "../storage/localStore";
 import { MoodMap2D, type TrajectoryNode } from "./MoodMap2D";
 
 export interface StampPayload {
@@ -27,15 +33,28 @@ export interface StampPayload {
 interface StampPadProps {
   templates: RefreshTemplate[];
   onStamp: (payload: StampPayload) => void;
+  onAddCustomTemplate?: (input: AddCustomTemplateInput) => void;
+  hints?: readonly RefreshHint[];
   trajectory?: TrajectoryNode[];
   locationHint?: string | null;
 }
 
-const QUICK_ICONS = ["✨", "🌿", "☕", "🌼", "🌤️", "🐾", "🎵", "🚪"] as const;
+const QUICK_ICONS = ["✨", "🎒", "🏡", "🍞", "☕", "🍷", "🍃", "🕯️"] as const;
+
+const HINT_SCOPE_OPTIONS: ReadonlyArray<{
+  id: "all" | RefreshHintScope;
+  label: string;
+}> = [
+  { id: "all", label: "すべて" },
+  { id: "escape", label: "プチ家出" },
+  { id: "home", label: "おうち" },
+];
 
 export function StampPad({
   templates,
   onStamp,
+  onAddCustomTemplate,
+  hints = ESCAPE_HINTS,
   trajectory = [],
   locationHint,
 }: StampPadProps) {
@@ -47,12 +66,22 @@ export function StampPad({
     arousal: 0,
   });
   const [recentBurstId, setRecentBurstId] = useState<string | null>(null);
+  const [hintScope, setHintScope] = useState<"all" | RefreshHintScope>("all");
+  const [hintIndex, setHintIndex] = useState(0);
   const [quickLabel, setQuickLabel] = useState("");
   const [quickCategory, setQuickCategory] = useState<RefreshCategory>("calm");
   const [quickIcon, setQuickIcon] = useState<string>("✨");
+  const [saveAsTemplate, setSaveAsTemplate] = useState(false);
+  const saveTemplateCheckboxId = useId();
 
   const moodDesc = resolveMoodDescriptor(currentMood);
   const currentLevel = happinessLevelFromMood(currentMood);
+  const scopedHints =
+    hintScope === "all"
+      ? hints
+      : hints.filter((hint) => hint.scope === hintScope);
+  const activeHint =
+    scopedHints.length > 0 ? scopedHints[hintIndex % scopedHints.length] : null;
 
   const visibleTemplates =
     selectedCategory === "all"
@@ -74,6 +103,27 @@ export function StampPad({
     }, 480);
   };
 
+  const handleStampHint = (hint: RefreshHint): void => {
+    onStamp({
+      templateId: null,
+      label: hint.label,
+      icon: hint.icon,
+      category: hint.category,
+      happinessLevel: currentLevel,
+      mood: currentMood,
+    });
+  };
+
+  const handleNextHint = (): void => {
+    if (scopedHints.length <= 1) return;
+    setHintIndex((prev) => (prev + 1) % scopedHints.length);
+  };
+
+  const handleSelectHintScope = (nextScope: "all" | RefreshHintScope): void => {
+    setHintScope(nextScope);
+    setHintIndex(0);
+  };
+
   const handleQuickSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = quickLabel.trim();
@@ -86,7 +136,16 @@ export function StampPad({
       happinessLevel: currentLevel,
       mood: currentMood,
     });
+    if (saveAsTemplate && onAddCustomTemplate) {
+      onAddCustomTemplate({
+        label: trimmed,
+        icon: quickIcon,
+        category: quickCategory,
+        defaultHappiness: currentLevel,
+      });
+    }
     setQuickLabel("");
+    setSaveAsTemplate(false);
   };
 
   return (
@@ -128,6 +187,63 @@ export function StampPad({
           </p>
         )}
       </div>
+
+      {activeHint && (
+        <aside
+          className="escape-hint-card card-soft"
+          aria-label="プチ家出・おうちリフレッシュのヒント"
+        >
+          <div className="escape-hint-card__top">
+            <div className="escape-hint-card__heading">
+              <span className="eyebrow">ちょっと気分転換のヒント</span>
+              <span className="escape-hint-card__badge">
+                {activeHint.scope === "home" ? "🏡 おうち" : "🎒 プチ家出"}
+              </span>
+            </div>
+            <div className="escape-hint-card__actions">
+              <div
+                className="hint-scope-group"
+                role="group"
+                aria-label="ヒントの切り替え"
+              >
+                {HINT_SCOPE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`hint-scope-btn ${hintScope === opt.id ? "is-active" : ""}`}
+                    aria-pressed={hintScope === opt.id}
+                    onClick={() => handleSelectHintScope(opt.id)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              {scopedHints.length > 1 && (
+                <button
+                  type="button"
+                  className="btn-soft-small"
+                  onClick={handleNextHint}
+                >
+                  べつのヒント
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="escape-hint-card__body">
+            <span className="escape-hint-card__icon" aria-hidden="true">
+              {activeHint.icon}
+            </span>
+            <p className="escape-hint-card__text">{activeHint.prompt}</p>
+            <button
+              type="button"
+              className="btn-soft-small escape-hint-card__cta"
+              onClick={() => handleStampHint(activeHint)}
+            >
+              これをスタンプ
+            </button>
+          </div>
+        </aside>
+      )}
 
       <div className="category-filter" role="group" aria-label="カテゴリ絞り込み">
         <button
@@ -221,7 +337,7 @@ export function StampPad({
             className="soft-input"
             value={quickLabel}
             onChange={(e) => setQuickLabel(e.target.value)}
-            placeholder="例：少し風が気持ちよかった、頭が重いから外に出た…"
+            placeholder="例：ぷちリッチなトースト、今晩のお酒が美味かった、ちょっと家出…"
             maxLength={48}
           />
 
@@ -233,6 +349,22 @@ export function StampPad({
             スタンプ
           </button>
         </div>
+
+        {onAddCustomTemplate && (
+          <label
+            htmlFor={saveTemplateCheckboxId}
+            className="save-template-option"
+          >
+            <input
+              id={saveTemplateCheckboxId}
+              type="checkbox"
+              className="save-template-option__input"
+              checked={saveAsTemplate}
+              onChange={(e) => setSaveAsTemplate(e.target.checked)}
+            />
+            <span>マイリフレッシュにも残す（次回からワンタップ）</span>
+          </label>
+        )}
       </form>
     </section>
   );

@@ -29,7 +29,14 @@ export interface MoodDescriptor {
   gradient: string;
 }
 
-export type TemplatePackId = "core" | "morning" | "cafe" | "nature" | "city";
+export type TemplatePackId =
+  | "core"
+  | "escape"
+  | "home"
+  | "morning"
+  | "cafe"
+  | "nature"
+  | "city";
 
 export type OptionalPackId = Exclude<TemplatePackId, "core">;
 
@@ -48,6 +55,17 @@ export interface RefreshTemplate {
   packId: TemplatePackId | "custom";
   defaultHappiness: HappinessLevel;
   isCustom?: boolean;
+}
+
+export type RefreshHintScope = "escape" | "home";
+
+export interface RefreshHint {
+  id: string;
+  label: string;
+  prompt: string;
+  icon: string;
+  category: RefreshCategory;
+  scope: RefreshHintScope;
 }
 
 export interface GeoPoint {
@@ -127,6 +145,8 @@ export const REFRESH_CATEGORIES: readonly RefreshCategory[] = [
 ] as const;
 
 export const OPTIONAL_PACK_IDS: readonly OptionalPackId[] = [
+  "escape",
+  "home",
   "morning",
   "cafe",
   "nature",
@@ -163,9 +183,9 @@ export const CATEGORY_THEMES: Record<RefreshCategory, CategoryTheme> = {
   },
   cafe: {
     category: "cafe",
-    name: "カフェ・おやつ",
-    shortName: "カフェ",
-    description: "コーヒーや甘いもの、おいしい香りのごほうび",
+    name: "カフェ・ごはん・晩酌",
+    shortName: "食・カフェ",
+    description: "コーヒーや甘いもの、トースト・晩ごはん・晩酌の口福なひととき",
     hue: 28,
     secondaryHue: 36,
     baseHex: "#f4ebe1",
